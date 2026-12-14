@@ -124,6 +124,19 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
       /Another teammate/,
     );
     await login("org");
+    await call("organizer_action", [E, "roster", {
+      email: "org@example.com", name: "org", roles: ["organizer", "judge"], active: true,
+    }]);
+    assert.deepEqual((await call("workspace", [E, "organizer"])).roster.find((r: any) => r.email === "org@example.com").roles, ["organizer", "judge"]);
+    await assert.rejects(call("organizer_action", [E, "roster", {
+      email: "org@example.com", name: "org", roles: ["judge"], active: true,
+    }]), /cannot remove your own organizer access/);
+    await assert.rejects(call("organizer_action", [E, "roster", {
+      email: "org@example.com", name: "org", roles: ["organizer"], active: false,
+    }]), /cannot remove your own organizer access/);
+    await call("organizer_action", [E, "roster", {
+      email: "org@example.com", name: "org", roles: ["organizer"], active: true,
+    }]);
     await call("organizer_action", [
       E,
       "settings",

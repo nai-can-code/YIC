@@ -169,7 +169,7 @@ async function connect(page: Page, role: string) {
           event_id: E,
           email,
           name: role,
-          roles: [role],
+          roles: data.roster.find((r) => r.email === email)?.roles || [role],
           active: true,
         },
       ];
@@ -191,7 +191,13 @@ async function connect(page: Page, role: string) {
       };
     } else if (name === "save_checkpoint") result = { version: 1 };
     else if (name === "save_review") result = { version: body.p_version + 1 };
-    else if (name === "organizer_action") result = { ok: true };
+    else if (name === "organizer_action") {
+      if (body.p_action === "roster") {
+        const person = data.roster.find((r) => r.email === body.p_data.email);
+        if (person) Object.assign(person, body.p_data);
+      }
+      result = { ok: true };
+    }
     else if (name === "import_scores")
       result = {
         valid: true,
@@ -204,6 +210,24 @@ async function connect(page: Page, role: string) {
   });
   return { data, calls };
 }
+test("organizers edit their own roles and immediately switch workspaces", async ({ page }) => {
+  const { calls } = await connect(page, "organizer");
+  await page.goto("/organizer");
+  await page.getByRole("button", { name: "Teams & roster", exact: true }).click();
+  await page.getByRole("button", { name: "Edit my roles" }).click();
+  await expect(page.getByLabel("Google account email")).toHaveValue("organizer@example.com");
+  await expect(page.getByLabel("Google account email")).toHaveAttribute("readonly", "");
+  await expect(page.getByRole("checkbox", { name: "organizer", exact: true })).toBeDisabled();
+  await expect(page.getByLabel("Access active")).toBeDisabled();
+  await page.getByRole("checkbox", { name: "judge", exact: true }).check();
+  await page.getByRole("button", { name: "Save roster access" }).click();
+  await expect(page.getByRole("link", { name: "Switch workspace" })).toBeVisible();
+  const save = calls.find((c) => c.name === "organizer_action");
+  expect(save?.body.p_data.roles).toEqual(["organizer", "judge"]);
+  expect(save?.body.p_data.email).toBe("organizer@example.com");
+  await page.getByRole("link", { name: "Switch workspace" }).click();
+  await expect(page.getByRole("link", { name: "Judging" })).toBeVisible();
+});
 test("approved landing loads and access links are real routes", async ({
   page,
 }) => {

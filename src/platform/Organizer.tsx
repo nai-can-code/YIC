@@ -10,6 +10,7 @@ import { rpc, errorMessage } from "./client";
 import { type Workspace, type Role, score } from "./types";
 import { parseCSV, downloadCSV, pacificInput, pacificISO } from "./csv";
 import OrganizerOverview from "./OrganizerOverview";
+import { useAccess } from "./Auth";
 import "./organizer.css";
 import { TeamEditor } from "./Team";
 import { CheckpointEditor } from "./Advisor";
@@ -213,6 +214,9 @@ function TeamsRoster({
   data: Workspace;
   reload: () => void;
 }) {
+  const access = useAccess();
+  const ownEmail = access.session?.user.email?.toLowerCase();
+  const ownPerson = data.roster.find((r) => r.email === ownEmail);
   const a = useAction(data, reload),
     [rosterTab, setRosterTab] = useState("Teams"),
     [team, setTeam] = useState({ id: "", name: "", presentation_order: 1 }),
@@ -223,8 +227,40 @@ function TeamsRoster({
       team_id: "",
       active: true,
     });
+  const editingSelf = !!ownEmail && person.email === ownEmail;
+  const editPerson = (email: string) => {
+    const existing = data.roster.find((r) => r.email === email);
+    setPerson(
+      existing
+        ? {
+            ...existing,
+            team_id:
+              data.memberships.find((m) => m.email === email)?.team_id || "",
+          }
+        : {
+            name: "",
+            email: "",
+            roles: ["student"],
+            team_id: "",
+            active: true,
+          },
+    );
+  };
   return (
     <div>
+      {ownPerson && (
+        <div className="admin-section-toolbar">
+          <button
+            type="button"
+            onClick={() => {
+              setRosterTab("People");
+              editPerson(ownPerson.email);
+            }}
+          >
+            Edit my roles
+          </button>
+        </div>
+      )}
       <div className="admin-roster-tabs" aria-label="Roster views">
         {["Teams", "People"].map((name) => (
           <button
@@ -298,24 +334,7 @@ function TeamsRoster({
           Edit an existing person
           <select
             value={person.email}
-            onChange={(e) => {
-              const r = data.roster.find((r) => r.email === e.target.value);
-              if (r)
-                setPerson({
-                  ...r,
-                  team_id:
-                    data.memberships.find((m) => m.email === r.email)
-                      ?.team_id || "",
-                });
-              else
-                setPerson({
-                  name: "",
-                  email: "",
-                  roles: ["student"],
-                  team_id: "",
-                  active: true,
-                });
-            }}
+            onChange={(e) => editPerson(e.target.value)}
           >
             <option value="">Add a person</option>
             {data.roster.map((r) => (
@@ -326,9 +345,10 @@ function TeamsRoster({
           </select>
         </label>
         <form
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            void a.run("roster", person);
+            const saved = await a.run("roster", person);
+            if (saved && editingSelf) access.reload();
           }}
         >
           <label>
@@ -344,6 +364,7 @@ function TeamsRoster({
             <input
               type="email"
               required
+              readOnly={editingSelf}
               value={person.email}
               onChange={(e) =>
                 setPerson({ ...person, email: e.target.value.toLowerCase() })
@@ -358,6 +379,7 @@ function TeamsRoster({
                   <input
                     type="checkbox"
                     checked={person.roles.includes(r)}
+                    disabled={editingSelf && r === "organizer"}
                     onChange={(e) =>
                       setPerson({
                         ...person,
@@ -376,6 +398,9 @@ function TeamsRoster({
               ),
             )}
           </fieldset>
+          {editingSelf && (
+            <p>You can add other roles while keeping organizer access.</p>
+          )}
           {person.roles.includes("student") && (
             <label>
               Team
@@ -398,6 +423,7 @@ function TeamsRoster({
             <input
               type="checkbox"
               checked={person.active}
+              disabled={editingSelf}
               onChange={(e) =>
                 setPerson({ ...person, active: e.target.checked })
               }
