@@ -8,9 +8,9 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b",
-    "test": "node --import tsx --test tests/platform.test.ts tests/setup.test.ts",
+    "test": "node --no-wasm-code-gc --import tsx --test tests/platform.test.ts tests/setup.test.ts",
     "test:e2e": "playwright test",
-    "test:db": "node --import tsx --test tests/platform.test.ts"
+    "test:db": "node --no-wasm-code-gc --import tsx --test tests/platform.test.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
