@@ -196,9 +196,15 @@ async function connect(page: Page, role: string) {
         const person = data.roster.find((r) => r.email === body.p_data.email);
         if (person) Object.assign(person, body.p_data);
       }
-      result = { ok: true };
-    }
-    else if (name === "import_scores")
+      if (body.p_action === "team") {
+        const id = body.p_data.id || "new-team";
+        const existing = data.teams.find((team) => team.id === id);
+        const team = { ...body.p_data, id, event_id: E };
+        if (existing) Object.assign(existing, team);
+        else data.teams.push(team);
+        result = { ok: true, id };
+      } else result = { ok: true };
+    } else if (name === "import_scores")
       result = {
         valid: true,
         replacements: false,
@@ -210,18 +216,50 @@ async function connect(page: Page, role: string) {
   });
   return { data, calls };
 }
-test("organizers edit their own roles and immediately switch workspaces", async ({ page }) => {
+test("new teams can be renamed immediately without duplicate creation", async ({
+  page,
+}) => {
   const { calls } = await connect(page, "organizer");
   await page.goto("/organizer");
-  await page.getByRole("button", { name: "Teams & roster", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Teams & roster", exact: true })
+    .click();
+  await page.getByLabel("Team name").fill("New team");
+  await page.getByRole("button", { name: "Save team" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved.");
+  await page.getByLabel("Team name").fill("Corrected team");
+  await page.getByRole("button", { name: "Save team" }).click();
+  await expect(
+    page.getByRole("button", { name: /Corrected team/ }),
+  ).toBeVisible();
+  const saves = calls.filter((c) => c.name === "organizer_action");
+  expect(saves.map((c) => c.body.p_data.id)).toEqual(["", "new-team"]);
+});
+test("organizers edit their own roles and immediately switch workspaces", async ({
+  page,
+}) => {
+  const { calls } = await connect(page, "organizer");
+  await page.goto("/organizer");
+  await page
+    .getByRole("button", { name: "Teams & roster", exact: true })
+    .click();
   await page.getByRole("button", { name: "Edit my roles" }).click();
-  await expect(page.getByLabel("Google account email")).toHaveValue("organizer@example.com");
-  await expect(page.getByLabel("Google account email")).toHaveAttribute("readonly", "");
-  await expect(page.getByRole("checkbox", { name: "organizer", exact: true })).toBeDisabled();
+  await expect(page.getByLabel("Google account email")).toHaveValue(
+    "organizer@example.com",
+  );
+  await expect(page.getByLabel("Google account email")).toHaveAttribute(
+    "readonly",
+    "",
+  );
+  await expect(
+    page.getByRole("checkbox", { name: "organizer", exact: true }),
+  ).toBeDisabled();
   await expect(page.getByLabel("Access active")).toBeDisabled();
   await page.getByRole("checkbox", { name: "judge", exact: true }).check();
   await page.getByRole("button", { name: "Save roster access" }).click();
-  await expect(page.getByRole("link", { name: "Switch workspace" })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Switch workspace" }),
+  ).toBeVisible();
   const save = calls.find((c) => c.name === "organizer_action");
   expect(save?.body.p_data.roles).toEqual(["organizer", "judge"]);
   expect(save?.body.p_data.email).toBe("organizer@example.com");

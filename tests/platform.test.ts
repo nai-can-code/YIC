@@ -137,6 +137,27 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
     await call("organizer_action", [E, "roster", {
       email: "org@example.com", name: "org", roles: ["organizer"], active: true,
     }]);
+    // Fresh team setup and correction using the same RPCs as the organizer UI.
+    const created = await call("organizer_action", [E, "team", {name: "Temporary team", presentation_order: 3}]);
+    await call("organizer_action", [E, "team", {id: created.id, name: "Renamed team", presentation_order: 4}]);
+    assert.equal((await db.query("select name from teams where id=$1", [created.id])).rows[0].name, "Renamed team");
+    const member = {email: "new@example.com", name: "New student", roles: ["student"], active: true};
+    await call("organizer_action", [E,"roster", {...member, team_id: created.id}]);
+    await call("organizer_action", [E,"roster", {...member, team_id: T2}]);
+    assert.equal((await db.query("select team_id from memberships where email=$1", [member.email])).rows[0].team_id, T2);
+    await call("organizer_action", [E,"roster", {...member, active: false}]);
+    await call("organizer_action", [E,"roster", {...member, team_id: created.id}]);
+    for (const advisor_email of ["advisor@example.com", "advisor2@example.com", ""]) {
+      await call("organizer_action", [E,"assignment", {team_id: created.id, checkpoint: 1, advisor_email}]);
+      const rows = (await db.query("select advisor_email from advisor_assignments where team_id=$1", [created.id])).rows;
+      assert.deepEqual(rows.map((r: any) => r.advisor_email), advisor_email ? [advisor_email] : []);
+    }
+    // Remove temporary fixtures before the existing scoring/result rehearsal.
+    await db.exec("reset role");
+    await db.query("delete from memberships where email=$1", [member.email]);
+    await db.query("delete from roster where email=$1", [member.email]);
+    await db.query("delete from teams where id=$1", [created.id]);
+    await login("org");
     await call("organizer_action", [
       E,
       "settings",

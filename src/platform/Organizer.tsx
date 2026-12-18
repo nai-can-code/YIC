@@ -186,18 +186,24 @@ function OrganizerPanel({
 
 function useAction(data: Workspace, reload: () => void) {
   const [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [message, setMessage] = useState("");
   const run = async (action: string, value: unknown) => {
     setBusy(true);
     setError("");
+    setMessage("");
     try {
-      await rpc("organizer_action", {
-        p_event: data.event.id,
-        p_action: action,
-        p_data: value,
-      });
+      const result = await rpc<{ ok: boolean; id: string | null }>(
+        "organizer_action",
+        {
+          p_event: data.event.id,
+          p_action: action,
+          p_data: value,
+        },
+      );
       reload();
-      return true;
+      setMessage("Saved.");
+      return result;
     } catch (e) {
       setError(errorMessage(e));
       return false;
@@ -205,7 +211,7 @@ function useAction(data: Workspace, reload: () => void) {
       setBusy(false);
     }
   };
-  return { run, error, busy };
+  return { run, error, busy, message };
 }
 function TeamsRoster({
   data,
@@ -219,6 +225,7 @@ function TeamsRoster({
   const ownPerson = data.roster.find((r) => r.email === ownEmail);
   const a = useAction(data, reload),
     [rosterTab, setRosterTab] = useState("Teams"),
+    [selectedEmail, setSelectedEmail] = useState(""),
     [team, setTeam] = useState({ id: "", name: "", presentation_order: 1 }),
     [person, setPerson] = useState({
       name: "",
@@ -230,6 +237,7 @@ function TeamsRoster({
   const editingSelf = !!ownEmail && person.email === ownEmail;
   const editPerson = (email: string) => {
     const existing = data.roster.find((r) => r.email === email);
+    setSelectedEmail(existing?.email || "");
     setPerson(
       existing
         ? {
@@ -285,9 +293,10 @@ function TeamsRoster({
           ))}
         </div>
         <form
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            void a.run("team", team);
+            const result = await a.run("team", team);
+            if (result && result.id) setTeam({ ...team, id: result.id });
           }}
         >
           <label>
@@ -333,7 +342,7 @@ function TeamsRoster({
         <label>
           Edit an existing person
           <select
-            value={person.email}
+            value={selectedEmail}
             onChange={(e) => editPerson(e.target.value)}
           >
             <option value="">Add a person</option>
@@ -348,7 +357,10 @@ function TeamsRoster({
           onSubmit={async (e) => {
             e.preventDefault();
             const saved = await a.run("roster", person);
-            if (saved && editingSelf) access.reload();
+            if (saved) {
+              setSelectedEmail(person.email);
+              if (editingSelf) access.reload();
+            }
           }}
         >
           <label>
@@ -364,7 +376,7 @@ function TeamsRoster({
             <input
               type="email"
               required
-              readOnly={editingSelf}
+              readOnly={!!selectedEmail}
               value={person.email}
               onChange={(e) =>
                 setPerson({ ...person, email: e.target.value.toLowerCase() })
@@ -435,7 +447,7 @@ function TeamsRoster({
           </button>
         </form>
       </section>
-      <Notice error={a.error} />
+      <Notice error={a.error} message={a.message} />
     </div>
   );
 }
@@ -498,7 +510,7 @@ function Rotations({ data, reload }: { data: Workspace; reload: () => void }) {
           </tbody>
         </table>
       </div>
-      <Notice error={a.error} />
+      <Notice error={a.error} message={a.message} />
     </section>
   );
 }
@@ -989,7 +1001,7 @@ function Settings({ data, reload }: { data: Workspace; reload: () => void }) {
           Save event settings
         </button>
       </form>
-      <Notice error={error || a.error} />
+      <Notice error={error || a.error} message={a.message} />
     </section>
   );
 }
@@ -1176,7 +1188,7 @@ function Results({ data, reload }: { data: Workspace; reload: () => void }) {
           </p>
         ))}
       </details>
-      <Notice error={a.error} />
+      <Notice error={a.error} message={a.message} />
     </section>
   );
 }
