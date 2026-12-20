@@ -226,15 +226,7 @@ export function CheckpointEditor({
 
       <details className="reference checkpoint-reference">
         <summary>What to look for</summary>
-        <ul>
-          {cp?.requirements.map((r) => (
-            <li key={r}>{r}</li>
-          ))}
-        </ul>
-        <p>
-          Check the work, allow corrections, then score what the team ends with.
-          Confirm private reflections are complete without reading them.
-        </p>
+        <p>{cp?.deliverable}</p>
       </details>
       <form
         onSubmit={(e) => {

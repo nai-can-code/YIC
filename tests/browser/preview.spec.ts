@@ -86,6 +86,10 @@ test("advisor preview opens an assignment, saves level one and advances", async 
       name: "Workshop 1 · Problem Statement Design",
     }),
   ).toBeVisible();
+  await page.getByText("What to look for", { exact: true }).click();
+  await expect(page.locator(".checkpoint-reference p")).toContainText(
+    "Deliverable: A clear Problem Statement and Research Pack",
+  );
   const paragraphs = page.locator(".score-options .score-description");
   await expect(paragraphs).toHaveCount(4);
   for (const paragraph of await paragraphs.all())

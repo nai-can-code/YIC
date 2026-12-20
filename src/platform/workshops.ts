@@ -2,6 +2,8 @@
 export const workshops = [
   {
     number: 1,
+    deliverable:
+      "Deliverable: A clear Problem Statement and Research Pack covering impact (evidence-backed severity or frequency), feasibility (manageable scope, constraints, and safe next check), firsthand observations plus 2–3 verified credible sources, two plausible causes, and equitable perspectives, plus proof of substantive agentic perspective conversations that genuinely challenged assumptions without sharing PII.",
     title: "Problem Statement Design",
     requirements: [
       "Name the person, task, obstacle and consequence. Show the impact and two plausible causes.",
@@ -17,6 +19,8 @@ export const workshops = [
   },
   {
     number: 2,
+    deliverable:
+      "Deliverable: A detailed, well-thought-out Commitment Card (saved all week by each student, kept covered and private) plus one anonymized Team Ethics Rule Sheet (no student names or personal data, carried into Workshop 3 AGENTS.md) with specific AI uses, clear hard lines, a genuinely testable grey-area rule (only if / never when / unless) showing a visible strike-and-write loophole revision, named AKDN ethical anchor(s), and an owned project fix with a recheck across the Four Checks.",
     title: "Intro to AI and Ethics of AI",
     requirements: [
       "Keep individual Commitment Cards private. Show an anonymized Team Ethics Rule Sheet.",
@@ -32,6 +36,8 @@ export const workshops = [
   },
   {
     number: 3,
+    deliverable:
+      "Deliverables: A working single-file game.html (10-minute cap; offline equivalent: paper game-loop sketch) showcased with clear evidence of full team collaboration; a detailed, well-constructed root Team##_Project/AGENTS.md showing direct team verification and manual edits with Workshop 2 Commitment Card rules integrated (sanitized, zero personal data) plus a passing fresh-thread check; and oral checks confirming students understand hallucinations, trust-but-verify, and the benefits of AGENTS.md.",
     title: "Technical Toolkit",
     requirements: [
       "Show a working game.html or the offline paper game loop. Explain how every teammate contributed.",
@@ -47,6 +53,8 @@ export const workshops = [
   },
   {
     number: 4,
+    deliverable:
+      "Deliverable: One-Page Scope and Feasibility Sheet stating prototype or concept (and what it will and will not show), justifying AI's role or absence, and naming annual cost, funder, Day-1 operator, Month-6 maintainer, local limit, and most likely failure with a fix.",
     title: "Systems Thinking & Engineering Mentality",
     requirements: [
       "Show a feedback loop and a one-page scope. Explain what the prototype or concept covers, what it leaves out and why you chose or skipped AI.",
@@ -62,6 +70,8 @@ export const workshops = [
   },
   {
     number: 5,
+    deliverable:
+      "Deliverable: Draft Pitch Deck and Demo Plan with full-sentence verb headlines, a timed 30-second human opening, a headline statistic with total count and source, runtime at or under 8 minutes, and a live, recording, and screenshots fallback with an agreed switch trigger.",
     title: "Storytelling, Slide Deck, and Demo",
     requirements: [
       "Open with an anonymized person in 30 seconds. Use full-sentence claim headlines and a sourced statistic with its total count.",
