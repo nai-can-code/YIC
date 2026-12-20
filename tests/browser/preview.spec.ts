@@ -356,3 +356,16 @@ test("participant workspace hides grading information", async ({ page }) => {
     page.getByText(/Workshop rubric|Checkpoint result|Private observation/),
   ).toHaveCount(0);
 });
+
+test("hover previews a checkpoint choice without changing the score", async ({page}) => {
+  await page.goto("http://127.0.0.1:5178/preview/advisor");
+  const cards = page.locator(".score-options label");
+  await expect(cards).toHaveCount(4);
+  for (const card of await cards.all()) {
+    await card.hover();
+    await expect(card).toHaveCSS("background-color", "rgb(252, 242, 223)");
+    await expect(card.locator("input")).not.toBeChecked();
+  }
+  await cards.last().click();
+  await expect(cards.last()).toHaveCSS("background-color", "rgb(231, 167, 53)");
+});

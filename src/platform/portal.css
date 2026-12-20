@@ -1459,6 +1459,20 @@ body {
   gap: 10px;
   padding: 16px;
 }
+.portal .checkpoint-editor .score-options label:has(input:disabled) {
+  cursor: default;
+}
+@media (hover: hover) {
+  .portal .checkpoint-editor .score-options label:hover:has(input:enabled:not(:checked)) {
+    background-color: #fcf2df;
+    border-color: #bc872b;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .portal .checkpoint-editor .score-options label {
+    transition: background-color 140ms ease, border-color 140ms ease;
+  }
+}
 .portal .checkpoint-editor .score-options strong {
   font: 600 18px/1.2 Bricolage, sans-serif;
 }
