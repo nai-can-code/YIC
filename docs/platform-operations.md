@@ -34,7 +34,7 @@ values ('20260000-0000-0000-0000-000000000001',
 
 Use a lowercase email. No organizer is seeded automatically. Google sign-in creates an Auth identity, but the verified email must match an active roster entry to access any event data. An unknown person gets no team, scores, notes or files.
 
-6. Sign in as that organizer at `/organizer`. Create teams, add staff and load rotations. Students can sign in through /team and wait for assignment. Roles use `student`, `advisor`, `judge`, `organizer`; multiple roles in roster CSV are separated with `|`. The app supports multiple event grants without guessing which event the user means.
+6. Sign in as that organizer at `/organizer`. Create teams, add staff and select graders. Students can sign in through /team and wait for assignment. Roles use `student`, `advisor`, `judge`, `organizer`; multiple roles in roster CSV are separated with `|`. The app supports multiple event grants without guessing which event the user means.
 
 For local Supabase, install its CLI, start Docker, then run `supabase start`. Enable Google and set the local OAuth environment values only if testing real Google locally. Local email/password accounts do not bypass the production Google-identity check.
 
@@ -46,11 +46,11 @@ Create preview and production frontend projects with Vite, root directory `.`, b
 
 - Confirm the supplied rubric with organizers. The proposed AI-privacy penalty remains disabled. Criteria and weights are not editable through the app; after the first score the rubric version is fixed. Any substantive change requires a reviewed migration and assessment reconciliation.
 - Create teams and set presentation order. Have students sign in through /team. Open Teams & roster → Pending and refresh the list. Confirm each email with the student, choose their team and click Assign. Students click Check team access. Use People for later changes.
-- Fill all five advisor rotations for every team. Advisors select their assigned checkpoint independently. Reassigning an advisor preserves the official team/checkpoint score and audit history.
+- In Graders, select active advisors who can score all teams and all five workshops. Each team and workshop has one shared score. Individual assignments remain active independently. Remove both kinds of access to revoke grading.
 - Open submissions when ready and optionally set an automatic closing time in **Pacific time**. Draft work is allowed before opening but all student changes stop at the cutoff.
 - Optional project ZIPs upload directly to the private project-zips bucket. Set the global Storage limit to 50 MB. Replacements and detached uploads consume storage. Check usage before the event. Treat files as untrusted and never run student code on a judging device.
 - Verify presentation and demo links on the actual judging device. PDFs are private, immutable files; signed links expire after two minutes and can be refreshed. External links can change independently of the saved submission snapshot.
-- Confirm the judge roster and material links before opening judging. Scoring starts locked; explicitly unlock after rubric, support and rotations are ready.
+- Confirm the judge roster and material links before opening judging. Scoring starts locked; explicitly unlock after the rubric and graders are ready.
 - Every judge assesses every submitted team. Save a draft during a pitch; complete the review after checking all five scores and evidence for any 1 or 4.
 - Keep scoring unlocked while scorers are correcting their work, then lock it before deliberation and final exports.
 

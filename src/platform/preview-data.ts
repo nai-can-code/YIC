@@ -236,6 +236,7 @@ export async function previewRpc(
       const mine = data.teams[0].id;
       return {
         ...data,
+        assignments: [], assessments: [],
         teams: data.teams.filter((t) => t.id === mine),
         submissions: data.submissions.filter((s) => s.team_id === mine),
         reviews: [],

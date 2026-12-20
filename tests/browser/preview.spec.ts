@@ -108,10 +108,7 @@ test("advisor preview opens an assignment, saves level one and advances", async 
     "Team Juniper.",
   );
   await page.reload();
-  await page.getByText("Change team or checkpoint", { exact: true }).click();
-  await page
-    .getByRole("combobox", { name: "Assigned team", exact: true })
-    .selectOption("sample-team-1");
+  await page.getByRole("button", { name: /Team Cedar/ }).click();
   await expect(page.getByLabel("1 Point · Attention")).toBeChecked();
 });
 
@@ -216,11 +213,8 @@ test("advisors retain unsaved observations when cancelling an assignment change"
 }) => {
   await page.goto("http://127.0.0.1:5178/preview/advisor");
   await page.getByLabel("Private observation").fill("Keep this observation.");
-  await page.getByText("Change team or checkpoint", { exact: true }).click();
   page.once("dialog", (dialog) => dialog.dismiss());
-  await page
-    .getByRole("combobox", { name: "Assigned team", exact: true })
-    .selectOption("sample-team-2");
+  await page.getByRole("button", { name: /Team Juniper/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Team Cedar.",
   );
@@ -355,16 +349,10 @@ test("project preview keeps the presentation sheet and returns to the same unsav
   );
 });
 
-test("team guide shows four levels for each of five scored workshops", async ({
-  page,
-}) => {
+test("participant workspace hides grading information", async ({ page }) => {
   await page.goto("http://127.0.0.1:5178/preview/team");
-  const guide = page.locator(".workshop-guide");
-  await guide.locator("summary").first().click();
-  await expect(guide.locator("details")).toHaveCount(5);
-  for (const row of await guide.locator("details").all()) {
-    await row.locator("summary").click();
-    await expect(row.locator("strong")).toHaveCount(4);
-  }
-  await expect(guide).toContainText("It carries no points");
+  await expect(page.getByLabel("Project name", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(/Workshop rubric|Checkpoint result|Private observation/),
+  ).toHaveCount(0);
 });

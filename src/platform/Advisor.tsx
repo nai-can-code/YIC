@@ -14,6 +14,7 @@ export default function Advisor() {
   const [teamId, setTeam] = useState(""),
     [checkpoint, setCheckpoint] = useState(0),
     [confirmation, setConfirmation] = useState(""),
+    [saving, setSaving] = useState(false),
     [dirty, setDirty] = useState(false);
   const canLeave = () =>
     !dirty || confirm("Leave without saving this checkpoint?");
@@ -33,9 +34,15 @@ export default function Advisor() {
           )?.number ||
           data.assignments[0]?.checkpoint ||
           1;
-        const assignments = data.assignments.filter(
-          (a) => a.checkpoint === number,
+        const assignments = data.teams.flatMap((team) =>
+          data.assignments.filter(
+            (a) => a.team_id === team.id && a.checkpoint === number,
+          ),
         );
+        const scored = (id: string) =>
+          data.assessments.some(
+            (a) => a.checkpoint === number && a.team_id === id,
+          );
         const chosen =
           assignments.find((a) => a.team_id === teamId) ||
           assignments.find(
@@ -63,59 +70,59 @@ export default function Advisor() {
                   : "Your assignments"}
                 .
               </h1>
-              <div className="workspace-context">
+              <div className="grading-navigation">
+                <label>
+                  Workshop
+                  <select
+                    disabled={saving}
+                    value={number}
+                    onChange={(event) => {
+                      if (!canLeave()) return;
+                      setCheckpoint(Number(event.target.value));
+                      setTeam(chosen?.team_id || "");
+                      setDirty(false);
+                      setConfirmation("");
+                    }}
+                  >
+                    {data.checkpoints.map((c) => (
+                      <option key={c.number} value={c.number}>
+                        {c.number}. {c.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <span>
                   {savedCount} of {assignments.length} teams scored
                 </span>
-                <details className="workspace-switcher">
-                  <summary>Change team or checkpoint</summary>
-                  <label>
-                    Checkpoint
-                    <select
-                      value={number}
-                      onChange={(e) => {
-                        if (!canLeave()) return;
+              </div>
+              <nav className="grading-teams" aria-label="Switch team">
+                {assignments.map((a) => {
+                  const name = data.teams.find((t) => t.id === a.team_id)!.name;
+                  const current = chosen?.team_id === a.team_id;
+                  return (
+                    <button
+                      key={a.team_id}
+                      disabled={saving}
+                      aria-pressed={current}
+                      onClick={() => {
+                        if (current || !canLeave()) return;
+                        setCheckpoint(number);
+                        setTeam(a.team_id);
                         setDirty(false);
                         setConfirmation("");
-                        setCheckpoint(Number(e.target.value));
-                        setTeam("");
                       }}
                     >
-                      {data.checkpoints.map((c) => (
-                        <option key={c.number} value={c.number}>
-                          {c.number}. {c.title}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  {assignments.length > 1 && (
-                    <label>
-                      Assigned team
-                      <select
-                        value={chosen?.team_id || ""}
-                        onChange={(e) => {
-                          if (!canLeave()) return;
-                          setDirty(false);
-                          setTeam(e.target.value);
-                        }}
-                      >
-                        {assignments.map((a) => (
-                          <option key={a.team_id} value={a.team_id}>
-                            {data.teams.find((t) => t.id === a.team_id)?.name}
-                            {data.assessments.some(
-                              (s) =>
-                                s.team_id === a.team_id &&
-                                s.checkpoint === number,
-                            )
-                              ? " · Saved"
-                              : ""}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                </details>
-              </div>
+                      {name}
+                      {scored(a.team_id) && (
+                        <>
+                          <span aria-hidden="true"> ✓</span>
+                          <span className="sr-only"> scored</span>
+                        </>
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
             </header>
             <Notice message={confirmation} />
             {data.event.scoring_locked && (
@@ -130,6 +137,7 @@ export default function Advisor() {
                 teamId={chosen.team_id}
                 number={number}
                 onDirtyChange={setDirty}
+                onSaving={setSaving}
                 onSaved={() => {
                   setDirty(false);
                   setConfirmation(
@@ -138,7 +146,13 @@ export default function Advisor() {
                   const index = assignments.findIndex(
                     (a) => a.team_id === chosen.team_id,
                   );
-                  setTeam(assignments[index + 1]?.team_id || chosen.team_id);
+                  const next = [
+                    ...assignments.slice(index + 1),
+                    ...assignments.slice(0, index),
+                  ].find((a) => !scored(a.team_id));
+                  setCheckpoint(number);
+                  setTeam(next?.team_id || chosen.team_id);
+                  if (next) window.scrollTo(0, 0);
                   state.reload();
                 }}
               />
@@ -160,12 +174,14 @@ export function CheckpointEditor({
   onSaved,
   organizer = false,
   onDirtyChange,
+  onSaving,
 }: {
   data: Workspace;
   teamId: string;
   number: number;
   onSaved: () => void;
   organizer?: boolean;
+  onSaving?: (saving: boolean) => void;
   onDirtyChange?: (dirty: boolean) => void;
 }) {
   const old = data.assessments.find(
@@ -194,6 +210,7 @@ export function CheckpointEditor({
   }, [dirty, onDirtyChange]);
   const save = async () => {
     setBusy(true);
+    onSaving?.(true);
     setError("");
     setMessage("");
     try {
@@ -215,6 +232,7 @@ export function CheckpointEditor({
       setError(errorMessage(e));
     } finally {
       setBusy(false);
+      onSaving?.(false);
     }
   };
   return (

@@ -26,23 +26,27 @@ export default function OrganizerOverview({
   const submitted = new Set(submissions.map((s) => s.team_id)).size;
   const completed = reviews.filter((r) => r.status === "complete").length;
   const expectedReviews = submitted * judges.length;
-  const needsAdvisor = teams.filter((team) =>
-    checkpoints.some(
-      (cp) =>
-        !assignments.some(
-          (a) =>
-            a.team_id === team.id &&
-            a.checkpoint === cp.number &&
-            a.advisor_email,
+  const needsAdvisor = roster.some(
+    (r) => r.active && r.roles.includes("advisor") && r.checkpoint_grader,
+  )
+    ? []
+    : teams.filter((team) =>
+        checkpoints.some(
+          (cp) =>
+            !assignments.some(
+              (a) =>
+                a.team_id === team.id &&
+                a.checkpoint === cp.number &&
+                a.advisor_email,
+            ),
         ),
-    ),
-  );
+      );
   const unassignedStudents = students.filter(
     (person) => !data.memberships.some((m) => m.email === person.email),
   );
   const ready = [
     {
-      label: "Advisor rotations assigned",
+      label: "Checkpoint graders assigned",
       done: teams.length > 0 && !needsAdvisor.length,
     },
   ];
@@ -62,9 +66,9 @@ export default function OrganizerOverview({
           }
         : needsAdvisor.length
           ? {
-              area: "Rotations",
+              area: "Graders",
               title: `${needsAdvisor.length} ${needsAdvisor.length === 1 ? "team needs" : "teams need"} advisors.`,
-              action: "Rotations",
+              action: "Graders",
             }
           : ready.some((check) => !check.done)
             ? {

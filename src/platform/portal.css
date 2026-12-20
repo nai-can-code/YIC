@@ -1468,12 +1468,27 @@ body {
   overflow-wrap: anywhere;
 }
 .portal .checkpoint-editor .chosen .score-description { color: #16332b; }
-.portal .workshop-guide .reference {
-  max-width: 72ch;
-  font-size: 15px;
-  line-height: 1.55;
-  color: #28473d;
-  overflow-wrap: anywhere;
+
+.portal .grading-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  justify-content: space-between;
+  align-items: end;
+  color: #52675d;
+  font-size: 14px;
 }
-.portal .workshop-guide .reference summary { padding: 10px 0; }
-.portal .workshop-guide .reference p { margin: 12px 0; }
+.portal .grading-navigation label { margin: 0; min-width: 0; max-width: 100%; }
+.portal .grading-navigation select { width: 100%; max-width: 100%; }
+.portal .grading-teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  gap: 6px;
+  margin-top: 18px;
+}
+.portal .grading-teams button { padding: 8px 4px; min-height: 44px; overflow-wrap: anywhere; font-size: 14px; }
+.portal .grading-teams button[aria-pressed=true] { background: #16332b; color: white; }
+@media(max-width:600px) {
+  .portal .grading-teams { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+.portal .grader-list { margin: 24px 0; overflow-wrap: anywhere; }

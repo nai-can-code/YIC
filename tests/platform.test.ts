@@ -734,3 +734,47 @@ test('the lightweight assembled mark uses the existing logo paths',()=>{
  assert.ok(asset.includes('viewBox="0 0 660 340"'));
  assert.ok(asset.includes('translate(201 78) scale(.85)'));
 });
+
+test("organizers grant and revoke all 45 checkpoints without exposing scores to teams", async () => {
+ const db=await database();
+ try {
+  const users=["org","advisor","advisor2","student"];
+  for (const u of users) {
+   await db.query("insert into auth.users values($1,$2,now())",[ids[u],u+"@example.com"]);
+   await db.query("insert into auth.identities values($1,'google')",[ids[u]]);
+   await db.query("insert into roster(event_id,email,name,roles) values($1,$2,$3,$4)",[E,u+"@example.com",u,[people.find(p=>p[0]===u)![1]]]);
+  }
+  await db.exec("insert into teams(event_id,name,presentation_order) select '"+E+"','Team '||n,n from generate_series(1,9) n; update events set scoring_locked=false");
+  const team=(await db.query("select id from teams where presentation_order=9")).rows[0].id;
+  await db.query("insert into memberships values($1,'student@example.com',$2)",[E,team]);
+  const login=async(u:string)=>{
+   await db.query("select set_config('request.jwt.claim.sub',$1,false)",[ids[u]]);
+   await db.exec("set role authenticated");
+  };
+  const grant=(u:string,enabled=true)=>db.query("select organizer_action($1,'grader',$2)",[E,{email:u+"@example.com",enabled}]);
+  const workspace=async(role:string)=>value(await db.query("select workspace($1,$2)",[E,role]));
+  const save=(v:number)=>db.query("select save_checkpoint($1,$2,5,3,'Private grader note',$3)",[E,team,v]);
+  await login("advisor");
+  await assert.rejects(grant("advisor"),/Organizer access/);
+  await assert.rejects(save(0),/not assigned/);
+  await login("org");
+  await assert.rejects(grant("student"),/active advisor/);
+  await grant("advisor"); await grant("advisor2");
+  await login("advisor");
+  const w=await workspace("advisor");
+  assert.equal(w.teams.length,9);
+  assert.equal(w.assignments.length,45);
+  await save(0);
+  await login("advisor2");
+  assert.equal((await workspace("advisor")).assessments.length,1);
+  await assert.rejects(save(0),/score changed/);
+  await save(1);
+  await login("student");
+  assert.deepEqual((await workspace("student")).assessments,[]);
+  assert.equal((await db.query("select * from checkpoint_assessments")).rows.length,0);
+  await login("org"); await grant("advisor",false);
+  await login("advisor");
+  await assert.rejects(save(2),/not assigned/);
+  assert.equal((await workspace("advisor")).teams.length,0);
+ } finally {await db.close();}
+});

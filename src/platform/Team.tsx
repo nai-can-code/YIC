@@ -1,4 +1,3 @@
-import { workshops } from "./workshops";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   useWorkspace,
@@ -571,30 +570,6 @@ export function TeamEditor({
       )}
       <Notice error={error} message={message} />
       {conflict && <button onClick={reloadLatest}>Reload latest draft</button>}
-      <details className="submission-history workshop-guide">
-        <summary>Workshop rubric · 20 points</summary>
-        {workshops.map((w) => (
-          <details className="reference" key={w.number}>
-            <summary>
-              {w.number}. {w.title}
-            </summary>
-            <ul>
-              {w.requirements.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-            {w.levels.map((level, i) => (
-              <p key={i}>
-                <strong>
-                  {i + 1} {i ? "points" : "point"} ·{" "}
-                </strong>
-                {level}
-              </p>
-            ))}
-          </details>
-        ))}
-        <p>Workshop 6 is the final oral sign-off. It carries no points.</p>
-      </details>
       <details className="submission-history">
         <summary>Submission details</summary>
         {metadata && (

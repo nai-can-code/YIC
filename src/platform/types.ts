@@ -28,6 +28,7 @@ export interface Event {
   rubric_started_at: string | null;
 }
 export interface Roster {
+  checkpoint_grader?: boolean;
   id: string;
   event_id: string;
   email: string;

@@ -18,6 +18,7 @@ export async function database() {
   await db.exec(readFileSync("supabase/seed.sql", "utf8"));
   await db.exec(readFileSync("supabase/migrations/202611280002_scoring_and_event_controls.sql", "utf8"));
   await db.exec(readFileSync("supabase/migrations/202611280003_participants_and_zip.sql", "utf8"));
+  await db.exec(readFileSync("supabase/migrations/202611280004_checkpoint_graders.sql", "utf8"));
   return db;
 }
 if (process.argv[1]?.endsWith("database.ts")) {

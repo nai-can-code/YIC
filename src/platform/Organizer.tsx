@@ -18,7 +18,7 @@ import { ReviewEditor } from "./Judge";
 const tabs = [
   "Overview",
   "Teams & roster",
-  "Rotations",
+  "Graders",
   "Submissions",
   "Paper scores & imports",
   "Results",
@@ -28,7 +28,7 @@ const tabs = [
 const sectionTitles: Record<string, string> = {
   Overview: "Overview.",
   "Teams & roster": "Teams & roster.",
-  Rotations: "Advisor rotations.",
+  Graders: "Checkpoint graders.",
   Submissions: "The projects.",
   "Paper scores & imports": "Paper scores & imports.",
   Results: "Results.",
@@ -41,7 +41,7 @@ const navigation = [
     label: "Manage",
     items: [
       "Teams & roster",
-      "Rotations",
+      "Graders",
       "Paper scores & imports",
       "Settings",
       "History",
@@ -137,7 +137,7 @@ function OrganizerPanel({
 }) {
   if (tab === "Teams & roster")
     return <TeamsRoster data={data} reload={reload} />;
-  if (tab === "Rotations") return <Rotations data={data} reload={reload} />;
+  if (tab === "Graders") return <Graders data={data} reload={reload} />;
   if (tab === "Submissions") return <Submissions data={data} reload={reload} />;
   if (tab === "Paper scores & imports")
     return <Imports data={data} reload={reload} />;
@@ -522,66 +522,106 @@ function TeamsRoster({
     </div>
   );
 }
-function Rotations({ data, reload }: { data: Workspace; reload: () => void }) {
+function Graders({ data, reload }: { data: Workspace; reload: () => void }) {
   const a = useAction(data, reload);
   return (
     <section>
-      <p>One advisor per team, per checkpoint.</p>
-      <div className="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Team</th>
-              {data.checkpoints.map((c) => (
-                <th key={c.number}>
-                  <span className="admin-checkpoint-number">
-                    {String(c.number).padStart(2, "0")}
-                  </span>
-                  <span className="admin-checkpoint-title">{c.title}</span>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {data.teams.map((t) => (
-              <tr key={t.id}>
-                <th>{t.name}</th>
+      <p>
+        Selected advisors can score all {data.teams.length} teams across all
+        five workshops. Each team has one shared score per workshop.
+      </p>
+      {data.roster.some((r) => r.checkpoint_grader !== undefined) ? (
+        <fieldset className="grader-list" disabled={a.busy}>
+          <legend>All-team access</legend>
+          {data.roster
+            .filter((r) => r.active && r.roles.includes("advisor"))
+            .map((r) => (
+              <label className="check" key={r.id}>
+                <input
+                  type="checkbox"
+                  checked={!!r.checkpoint_grader}
+                  onChange={(e) =>
+                    void a.run("grader", {
+                      email: r.email,
+                      enabled: e.target.checked,
+                    })
+                  }
+                />
+                <span>
+                  {r.name} · {r.email}
+                </span>
+              </label>
+            ))}
+          {!data.roster.some(
+            (r) => r.active && r.roles.includes("advisor"),
+          ) && <p>Add an advisor in Teams & roster → People first.</p>}
+        </fieldset>
+      ) : (
+        <p className="notice">
+          All-team grading needs the checkpoint graders database update.
+        </p>
+      )}
+      <Notice error={a.error} message={a.message} />
+      <details className="reference">
+        <summary>Individual assignments</summary>
+        <p>These remain active when all-team access is turned off.</p>
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Team</th>
                 {data.checkpoints.map((c) => (
-                  <td key={c.number}>
-                    <select
-                      aria-label={`${t.name}, checkpoint ${c.number}`}
-                      disabled={a.busy}
-                      value={
-                        data.assignments.find(
-                          (v) =>
-                            v.team_id === t.id && v.checkpoint === c.number,
-                        )?.advisor_email || ""
-                      }
-                      onChange={(e) =>
-                        void a.run("assignment", {
-                          team_id: t.id,
-                          checkpoint: c.number,
-                          advisor_email: e.target.value,
-                        })
-                      }
-                    >
-                      <option value="">Unassigned</option>
-                      {data.roster
-                        .filter((r) => r.active && r.roles.includes("advisor"))
-                        .map((r) => (
-                          <option key={r.id} value={r.email}>
-                            {r.name}
-                          </option>
-                        ))}
-                    </select>
-                  </td>
+                  <th key={c.number}>
+                    <span className="admin-checkpoint-number">
+                      {String(c.number).padStart(2, "0")}
+                    </span>
+                    <span className="admin-checkpoint-title">{c.title}</span>
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <Notice error={a.error} message={a.message} />
+            </thead>
+            <tbody>
+              {data.teams.map((t) => (
+                <tr key={t.id}>
+                  <th>{t.name}</th>
+                  {data.checkpoints.map((c) => (
+                    <td key={c.number}>
+                      <select
+                        aria-label={`${t.name}, checkpoint ${c.number}`}
+                        disabled={a.busy}
+                        value={
+                          data.assignments.find(
+                            (v) =>
+                              v.team_id === t.id && v.checkpoint === c.number,
+                          )?.advisor_email || ""
+                        }
+                        onChange={(e) =>
+                          void a.run("assignment", {
+                            team_id: t.id,
+                            checkpoint: c.number,
+                            advisor_email: e.target.value,
+                          })
+                        }
+                      >
+                        <option value="">Unassigned</option>
+                        {data.roster
+                          .filter(
+                            (r) => r.active && r.roles.includes("advisor"),
+                          )
+                          .map((r) => (
+                            <option key={r.id} value={r.email}>
+                              {r.name}
+                            </option>
+                          ))}
+                      </select>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
     </section>
   );
 }

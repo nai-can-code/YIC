@@ -681,3 +681,55 @@ test("50 MB ZIP uploads in chunks and recovers from an interrupted chunk", async
     "zip-test",
   );
 });
+
+test("organizer can select an all-team grader", async ({ page }) => {
+  const { data, calls } = await connect(page, "organizer");
+  data.roster.forEach((r) => Object.assign(r, { checkpoint_grader: false }));
+  await page.goto("/organizer");
+  await page.getByRole("button", { name: "Graders", exact: true }).click();
+  await page.getByRole("checkbox", { name: /advisor@example.com/ }).click();
+  await expect
+    .poll(() => calls.find((c) => c.body?.p_action === "grader")?.body.p_data)
+    .toEqual({ email: "advisor@example.com", enabled: true });
+});
+
+test("nine team shortcuts retain the team across workshops", async ({
+  page,
+}) => {
+  const { data } = await connect(page, "advisor");
+  data.teams = Array.from({ length: 9 }, (_, i) => ({
+    id: "t" + i,
+    name: "Team " + (i + 1),
+    presentation_order: i + 1,
+    event_id: E,
+  }));
+  data.checkpoints = Array.from({ length: 5 }, (_, i) => ({
+    number: i + 1,
+    title: "Workshop",
+    requirements: [],
+  }));
+  data.assignments = data.teams.flatMap((t) =>
+    data.checkpoints.map((c) => ({
+      team_id: t.id,
+      checkpoint: c.number,
+      advisor_email: "advisor@example.com",
+    })),
+  );
+  await page.goto("/advisor");
+  const nav = page.getByRole("navigation", { name: "Switch team" });
+  await expect(nav.getByRole("button")).toHaveCount(9);
+  await nav.getByRole("button", { name: "Team 9" }).click();
+  await page.getByRole("combobox", { name: "Workshop" }).selectOption("5");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Team 9.");
+  await expect(page.getByRole("heading", { level: 2 })).toContainText(
+    "Workshop 5",
+  );
+  for (const width of [1280, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  }
+});
