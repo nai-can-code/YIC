@@ -86,10 +86,12 @@ test("advisor preview opens an assignment, saves level one and advances", async 
       name: "Workshop 1 · Problem Statement Design",
     }),
   ).toBeVisible();
-  await page.getByLabel("1 · Needs attention").check();
-  await expect(page.locator(".score-explanation")).toContainText(
-    "concrete consequence",
-  );
+  const paragraphs = page.locator(".score-options .score-description");
+  await expect(paragraphs).toHaveCount(4);
+  for (const paragraph of await paragraphs.all())
+    await expect(paragraph).toBeVisible();
+  await expect(paragraphs.first()).toContainText("concrete consequence");
+  await page.getByLabel("1 Point · Attention").check();
   await page
     .getByLabel("Private observation")
     .fill("The team still needs to separate assumptions from evidence.");
@@ -106,7 +108,7 @@ test("advisor preview opens an assignment, saves level one and advances", async 
   await page
     .getByRole("combobox", { name: "Assigned team", exact: true })
     .selectOption("sample-team-1");
-  await expect(page.getByLabel("1 · Needs attention")).toBeChecked();
+  await expect(page.getByLabel("1 Point · Attention")).toBeChecked();
 });
 
 test("judge preview scores all criteria, autosaves and safely leaves a fresh edit", async ({

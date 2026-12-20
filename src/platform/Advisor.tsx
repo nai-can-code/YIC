@@ -231,11 +231,6 @@ export function CheckpointEditor({
             <li key={r}>{r}</li>
           ))}
         </ul>
-        <ol>
-          {cp?.levels.map((level, i) => (
-            <li key={i}>{level}</li>
-          ))}
-        </ol>
         <p>
           Check the work, allow corrections, then score what the team ends with.
           Confirm private reflections are complete without reading them.
@@ -269,35 +264,27 @@ export function CheckpointEditor({
           )}
           <fieldset className="score-options">
             <legend>Checkpoint result</legend>
-            {[
-              { n: 4, title: "Stretch" },
-              { n: 3, title: "Goal" },
-              { n: 2, title: "Floor" },
-              { n: 1, title: "Needs attention" },
-            ].map((s) => (
-              <label key={s.n} className={score === s.n ? "chosen" : ""}>
-                <input
-                  type="radio"
-                  name="checkpoint-score"
-                  value={s.n}
-                  checked={score === s.n}
-                  onChange={() => setScore(s.n)}
-                  required
-                />
-                <span className="score-value">{s.n}</span>
-                <strong>
-                  <span className="sr-only"> · </span>
-                  {s.title}
-                </strong>
-                <span className="sr-only">{cp?.levels[s.n - 1]}</span>
-              </label>
-            ))}
+            {cp?.levels.map((description, index) => {
+              const n = index + 1;
+              return (
+                <label key={n} className={score === n ? "chosen" : ""}>
+                  <input
+                    type="radio"
+                    name="checkpoint-score"
+                    value={n}
+                    checked={score === n}
+                    onChange={() => setScore(n)}
+                    required
+                  />
+                  <strong>
+                    {n} {n === 1 ? "Point" : "Points"} ·{" "}
+                    {["Attention", "Floor", "Goal", "Stretch"][index]}
+                  </strong>
+                  <span className="score-description">{description}</span>
+                </label>
+              );
+            })}
           </fieldset>
-          <p className="field-hint score-explanation" aria-live="polite">
-            {score
-              ? cp?.levels[score - 1]
-              : "Select a score to see its criteria. Save only after checking the team’s work."}
-          </p>
           <label>
             Private observation
             <textarea

@@ -1446,41 +1446,29 @@ body {
   }
 }
 
-.portal .score-options label {
-  min-height: 126px;
+.portal .checkpoint-editor .score-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.portal .score-explanation {
-  margin: -10px 0 24px !important;
-  min-height: 18px;
+@media (max-width: 650px) {
+  .portal .checkpoint-editor .score-options { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 700px) {
-  .portal .score-options label {
-    min-height: 120px;
-  }
+.portal .checkpoint-editor .score-options label {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 16px;
 }
-@media (max-width: 350px) {
-  .portal .score-options {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .portal .score-options label {
-    display: flex;
-    padding: 12px 8px;
-    min-height: 116px;
-  }
-  .portal .score-options label .score-value {
-    font-size: 32px;
-  }
-  .portal .score-options strong {
-    font-size: 11px;
-  }
+.portal .checkpoint-editor .score-options strong {
+  font: 600 18px/1.2 Bricolage, sans-serif;
 }
-
-.portal .checkpoint-editor .score-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 1000px) { .portal .checkpoint-editor .score-options { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-
-.portal .workshop-guide .reference,
-.portal .checkpoint-editor .score-explanation,
-.portal .checkpoint-reference ol {
+.portal .checkpoint-editor .score-description {
+  font: 400 15px/1.5 "Portal Sans", sans-serif;
+  color: #28473d;
+  overflow-wrap: anywhere;
+}
+.portal .checkpoint-editor .chosen .score-description { color: #16332b; }
+.portal .workshop-guide .reference {
   max-width: 72ch;
   font-size: 15px;
   line-height: 1.55;
@@ -1488,6 +1476,4 @@ body {
   overflow-wrap: anywhere;
 }
 .portal .workshop-guide .reference summary { padding: 10px 0; }
-.portal .workshop-guide .reference p,
-.portal .checkpoint-reference ol li { margin: 12px 0; }
-.portal .checkpoint-reference ol li::marker { font-weight: 700; }
+.portal .workshop-guide .reference p { margin: 12px 0; }

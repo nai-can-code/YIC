@@ -338,7 +338,7 @@ test("advisor reaches an assigned team and saves level one", async ({
 }) => {
   const { calls } = await connect(page, "advisor");
   await page.goto("/advisor");
-  await page.getByLabel("1 · Needs attention").check();
+  await page.getByLabel("1 Point · Attention").check();
   await page
     .getByLabel("Private observation")
     .fill("Team has not cleared the checkpoint.");
