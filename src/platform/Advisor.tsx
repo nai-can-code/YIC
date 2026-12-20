@@ -1,3 +1,4 @@
+import { workshops } from "./workshops";
 import { useEffect, useState } from "react";
 import {
   useWorkspace,
@@ -170,7 +171,7 @@ export function CheckpointEditor({
   const old = data.assessments.find(
     (a) => a.team_id === teamId && a.checkpoint === number,
   );
-  const cp = data.checkpoints.find((c) => c.number === number);
+  const cp = workshops.find((w) => w.number === number);
   const [score, setScore] = useState<number | null>(old?.score ?? null),
     [note, setNote] = useState(old?.observation || ""),
     [version, setVersion] = useState(old?.version || 0),
@@ -219,7 +220,9 @@ export function CheckpointEditor({
   return (
     <section className="editor checkpoint-editor">
       <p className="eyebrow">{data.teams.find((t) => t.id === teamId)?.name}</p>
-      <h2>{cp?.title}</h2>
+      <h2>
+        Workshop {number} · {cp?.title}
+      </h2>
 
       <details className="reference checkpoint-reference">
         <summary>What to look for</summary>
@@ -228,6 +231,11 @@ export function CheckpointEditor({
             <li key={r}>{r}</li>
           ))}
         </ul>
+        <ol>
+          {cp?.levels.map((level, i) => (
+            <li key={i}>{level}</li>
+          ))}
+        </ol>
         <p>
           Check the work, allow corrections, then score what the team ends with.
           Confirm private reflections are complete without reading them.
@@ -262,26 +270,10 @@ export function CheckpointEditor({
           <fieldset className="score-options">
             <legend>Checkpoint result</legend>
             {[
-              {
-                n: 4,
-                title: "Transfers and reflects",
-                text: "Level 3, plus applies the idea outside YIC and connects it to a real person, community or issue.",
-              },
-              {
-                n: 3,
-                title: "Applies to the project",
-                text: "All look-fors ready, stress test passed, and one real change to the project.",
-              },
-              {
-                n: 2,
-                title: "Applies to the workshop example",
-                text: "Uses the idea correctly on the presenter’s case in the team’s own words.",
-              },
-              {
-                n: 1,
-                title: "Needs attention",
-                text: "Cannot yet use the idea on the example, even after a coaching question.",
-              },
+              { n: 4, title: "Stretch" },
+              { n: 3, title: "Goal" },
+              { n: 2, title: "Floor" },
+              { n: 1, title: "Needs attention" },
             ].map((s) => (
               <label key={s.n} className={score === s.n ? "chosen" : ""}>
                 <input
@@ -297,20 +289,14 @@ export function CheckpointEditor({
                   <span className="sr-only"> · </span>
                   {s.title}
                 </strong>
-                <span className="sr-only">{s.text}</span>
+                <span className="sr-only">{cp?.levels[s.n - 1]}</span>
               </label>
             ))}
           </fieldset>
-          <p className="field-hint score-explanation">
-            {score === 4
-              ? "Applies the learning beyond YIC and connects it to a real person, community or issue."
-              : score === 3
-                ? "All look-fors ready, stress test passed, and one real project change."
-                : score === 2
-                  ? "Uses the idea correctly on the workshop example."
-                  : score === 1
-                    ? "Needs more coaching on the workshop example."
-                    : "Assess the work after any corrections."}
+          <p className="field-hint score-explanation" aria-live="polite">
+            {score
+              ? cp?.levels[score - 1]
+              : "Select a score to see its criteria. Save only after checking the team’s work."}
           </p>
           <label>
             Private observation

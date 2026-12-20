@@ -1,3 +1,4 @@
+import { workshops } from "./workshops";
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocation, useBeforeUnload } from "react-router-dom";
 import { useAccess, PortalShell } from "./Auth";
@@ -47,7 +48,13 @@ export function useWorkspace(role: Role) {
     if (!eventId) return;
     rpc<Workspace>("workspace", { p_event: eventId, p_role: role })
       .then((v) => {
-        if (live) setData(v);
+        if (live)
+          setData({
+            ...v,
+            checkpoints: v.checkpoints.map(
+              (cp) => workshops.find((w) => w.number === cp.number) ?? cp,
+            ),
+          });
       })
       .catch((e) => {
         if (live) setError(errorMessage(e));

@@ -82,9 +82,14 @@ test("advisor preview opens an assignment, saves level one and advances", async 
 }) => {
   await page.goto("http://127.0.0.1:5178/preview/advisor");
   await expect(
-    page.getByRole("heading", { name: "Understanding the issue" }),
+    page.getByRole("heading", {
+      name: "Workshop 1 · Problem Statement Design",
+    }),
   ).toBeVisible();
   await page.getByLabel("1 · Needs attention").check();
+  await expect(page.locator(".score-explanation")).toContainText(
+    "concrete consequence",
+  );
   await page
     .getByLabel("Private observation")
     .fill("The team still needs to separate assumptions from evidence.");
@@ -342,4 +347,18 @@ test("project preview keeps the presentation sheet and returns to the same unsav
   await expect(page.getByLabel("Project name", { exact: true })).toHaveValue(
     "Our project, still a draft",
   );
+});
+
+test("team guide shows four levels for each of five scored workshops", async ({
+  page,
+}) => {
+  await page.goto("http://127.0.0.1:5178/preview/team");
+  const guide = page.locator(".workshop-guide");
+  await guide.locator("summary").first().click();
+  await expect(guide.locator("details")).toHaveCount(5);
+  for (const row of await guide.locator("details").all()) {
+    await row.locator("summary").click();
+    await expect(row.locator("strong")).toHaveCount(4);
+  }
+  await expect(guide).toContainText("It carries no points");
 });

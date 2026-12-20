@@ -497,6 +497,11 @@ export function ReviewEditor({
                     </label>
                   ))}
                 </fieldset>
+                {draft.scores[c.key] && (
+                  <p className="field-hint" aria-live="polite">
+                    {c.levels[draft.scores[c.key] - 1]}
+                  </p>
+                )}
                 <EvidenceNote
                   required={
                     draft.scores[c.key] === 1 || draft.scores[c.key] === 4
