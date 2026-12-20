@@ -1,5 +1,5 @@
-import {isDemoWorkspace} from "./demo";
-export {isDemoWorkspace} from "./demo";
+import { isDemoWorkspace } from "./demo";
+export { isDemoWorkspace } from "./demo";
 import { createClient } from "@supabase/supabase-js";
 const url = import.meta.env.VITE_SUPABASE_URL,
   key = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -68,7 +68,7 @@ export async function uploadPresentation(
   await rpc("register_artifact", { p_id: artifact.id });
   return artifact.id;
 }
-export async function presentationDownload(artifactId: string) {
+export async function presentationDownload(artifactId: string, zip = false) {
   if (isDemoWorkspace())
     return (await import("./preview-data")).previewDownload(artifactId);
   const { data, error } = await client()
@@ -78,8 +78,8 @@ export async function presentationDownload(artifactId: string) {
     .single();
   if (error) throw error;
   const signed = await client()
-    .storage.from("presentations")
-    .createSignedUrl(data.path, 120);
+    .storage.from(zip ? "project-zips" : "presentations")
+    .createSignedUrl(data.path, 120, zip ? { download: "project.zip" } : {});
   if (signed.error) throw signed.error;
   return signed.data.signedUrl;
 }
@@ -98,4 +98,65 @@ export function clearRecovery(userId: string) {
   } catch {
     /* Storage may be unavailable in private browsing. */
   }
+}
+
+export async function uploadZip(
+  eventId: string,
+  teamId: string,
+  file: File,
+  progress: (percent: number) => void,
+) {
+  if (
+    !/\.zip$/i.test(file.name) ||
+    file.size > 50 * 1024 * 1024 ||
+    file.size < 22
+  )
+    throw new Error("Choose a ZIP up to 50 MB.");
+  if ((await file.slice(0, 4).text()) !== "PK\x03\x04")
+    throw new Error("Choose a nonempty ZIP archive.");
+  if (isDemoWorkspace())
+    return (await import("./preview-data")).previewUpload(file);
+  const { Upload } = await import("tus-js-client");
+  const artifact = await rpc<{ id: string; path: string }>("prepare_artifact", {
+    p_event: eventId,
+    p_team: teamId,
+    p_name: file.name,
+    p_size: file.size,
+  });
+  const {
+    data: { session },
+  } = await client().auth.getSession();
+  if (!session) throw new Error("Sign in again before uploading.");
+  const endpoint = new URL("/storage/v1/upload/resumable", url);
+  endpoint.hostname = endpoint.hostname.replace(
+    /^([^.]+)\.supabase\.co$/,
+    "$1.storage.supabase.co",
+  );
+  await new Promise<void>((resolve, reject) => {
+    const upload = new Upload(file, {
+      endpoint: endpoint.href,
+      headers: { authorization: "Bearer " + session.access_token, apikey: key },
+      metadata: {
+        bucketName: "project-zips",
+        objectName: artifact.path,
+        contentType: "application/zip",
+        cacheControl: "3600",
+      },
+      chunkSize: 6 * 1024 * 1024,
+      retryDelays: [0, 1000, 3000, 5000, 10000],
+      storeFingerprintForResuming: false,
+      onProgress: (sent, total) =>
+        progress(Math.min(99, Math.floor((100 * sent) / total))),
+      onError: () =>
+        reject(
+          new Error(
+            "ZIP upload interrupted. Check your connection and try again.",
+          ),
+        ),
+      onSuccess: () => resolve(),
+    });
+    upload.start();
+  });
+  await rpc("register_artifact", { p_id: artifact.id });
+  return artifact.id;
 }

@@ -172,6 +172,29 @@ export function Login() {
     new URLSearchParams(loc.search).get("next") ||
       sessionStorage.getItem("yic-return"),
   );
+  const waiting =
+    destination === "/team" &&
+    !!session &&
+    !roster.length &&
+    !loading &&
+    !error;
+  const [queued, setQueued] = useState(false);
+  useEffect(() => {
+    if (!waiting) return;
+    let live = true;
+    setFailure("");
+    setQueued(false);
+    void client()
+      .rpc("request_team")
+      .then(({ error }) => {
+        if (!live) return;
+        if (error) setFailure(error.message);
+        else setQueued(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [waiting, session?.user.id]);
   if (loading)
     return (
       <PortalShell>
@@ -202,14 +225,26 @@ export function Login() {
       <section className="login-panel">
         <p className="eyebrow">YIC 2026</p>
         <h1>
-          {session ? "Find your workspace." : "Sign in to YIC."}
+          {waiting && queued
+            ? "Waiting for your team."
+            : session
+              ? "Find your workspace."
+              : "Sign in to YIC."}
         </h1>
         <p>
           {!supabase
             ? "Google sign-in is being connected."
-            : session
-              ? "This Google account isn’t on the YIC roster. Use the address shared with the organizers."
-              : "Use the Google account you shared with the YIC organizers."}
+            : waiting
+              ? queued
+                ? "Your organizer can now assign you to a team. Check back here once they’re done."
+                : failure
+                  ? "We couldn’t request a team."
+                  : "Requesting a team…"
+              : destination === "/team" && !session
+                ? "Sign in with Google so your organizer can see your name and email and assign you to a team."
+                : session
+                  ? "This Google account isn’t on the YIC roster. Use the address shared with the organizers."
+                  : "Use the Google account you shared with the YIC organizers."}
         </p>
         {session && <p className="muted">{session.user.email}</p>}
         {(failure || error) && (
@@ -217,7 +252,11 @@ export function Login() {
             {failure || error}
           </p>
         )}
-        {error && <button onClick={reload}>Retry access check</button>}
+        {(error || waiting) && (
+          <button className="primary" onClick={reload}>
+            {queued ? "Check team access" : "Retry access check"}
+          </button>
+        )}
         {session && <p>Sign out above to switch accounts.</p>}
         <div className="login-actions">
           {!session && (

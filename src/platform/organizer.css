@@ -545,3 +545,23 @@
   line-height: 1.6;
   color: #65736b;
 }
+
+.portal .admin-roster-tabs .admin-self-roles { margin-left: auto; color: #536b61; font-size: 13px; text-decoration: underline; }
+.portal .admin-content .admin-settings-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; max-width: 710px; }
+.portal .admin-content .admin-settings-grid fieldset { padding: 22px 0; border-bottom: 1px solid #16332b25; }
+.portal .admin-content .admin-settings-grid legend { float: left; width: 100%; margin: 0 0 14px; }
+.portal .admin-content .admin-settings-grid fieldset > label { clear: both; }
+.portal .admin-content .admin-roster-tabs { flex-wrap: wrap; }
+.portal .admin-content form.pending-student {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(160px, 30%) auto;
+  gap: 16px;
+  align-items: center;
+  padding: 16px 0;
+  border-bottom: 1px solid #16332b26;
+  overflow-wrap: anywhere;
+  max-width: none;
+}
+@media (max-width: 700px) {
+  .portal .admin-content form.pending-student { grid-template-columns: 1fr; gap: 8px; }
+}

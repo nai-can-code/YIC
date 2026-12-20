@@ -18,10 +18,10 @@ import PossibilityContent from './PossibilityContent';
 import { wheelDayFrame, heroWheelFrame, measurePossibilityLabels, drawPossibilityLabels } from './possibility-wheel';
 
 const days = [
-  { date:'DEC 20',day:'01',title:['Arrive','& connect'],text:'Meet your cohort and advisors, get to know your team, and begin with a workshop on AI ethics.' },
-  { date:'DEC 21',day:'02',title:['Discover'],text:'Explore root causes, AI tools and ethical design through hands-on workshops. Choose a community challenge and start building with your team.' },
-  { date:'DEC 22',day:'03',title:['Build'],text:'Prototype, test and refine your idea with support from advisors and mentors. Practice your pitch.' },
-  { date:'DEC 23',day:'04',title:['Pitch'],text:'Present your idea to leaders from technology, nonprofit and social-impact organizations, then celebrate what everyone made.' },
+  { date:'DEC 20',day:'01',title:['Arrive','& connect'],text:'Meet the people you’ll spend the next four days creating with. Find your team and discover what you can accomplish together.' },
+  { date:'DEC 21',day:'02',title:['Discover'],text:'Find a problem worth solving. Challenge assumptions, explore new perspectives and imagine what could be different.' },
+  { date:'DEC 22',day:'03',title:['Build'],text:'Bring your idea to life. Experiment with AI, build a prototype and refine it alongside experienced mentors.' },
+  { date:'DEC 23',day:'04',title:['Pitch'],text:'Take the stage. Show industry and community leaders what you’ve created in just four days.' },
 ];
 type Project={id:string;title:string;description:string;image:string;alt:string;prototypeUrl?:string;presentationUrl?:string};
 const projects:Project[]=[

@@ -19,7 +19,19 @@ export default function Advisor() {
   return (
     <WorkspaceFrame role="advisor" state={state}>
       {(data) => {
-        const number = checkpoint || data.event.current_checkpoint;
+        const number =
+          checkpoint ||
+          data.checkpoints.find((c) =>
+            data.assignments.some(
+              (a) =>
+                a.checkpoint === c.number &&
+                !data.assessments.some(
+                  (s) => s.team_id === a.team_id && s.checkpoint === c.number,
+                ),
+            ),
+          )?.number ||
+          data.assignments[0]?.checkpoint ||
+          1;
         const assignments = data.assignments.filter(
           (a) => a.checkpoint === number,
         );
@@ -227,11 +239,7 @@ export function CheckpointEditor({
           void save();
         }}
       >
-        <fieldset
-          disabled={
-            busy || data.event.scoring_locked || !data.event.rubric_confirmed
-          }
-        >
+        <fieldset disabled={busy || data.event.scoring_locked}>
           {organizer && (
             <label>
               Original advisor
@@ -255,19 +263,24 @@ export function CheckpointEditor({
             <legend>Checkpoint result</legend>
             {[
               {
+                n: 4,
+                title: "Transfers and reflects",
+                text: "Level 3, plus applies the idea outside YIC and connects it to a real person, community or issue.",
+              },
+              {
+                n: 3,
+                title: "Applies to the project",
+                text: "All look-fors ready, stress test passed, and one real change to the project.",
+              },
+              {
                 n: 2,
-                title: "Cleared + growth",
-                text: "A real change in thinking since the last checkpoint.",
+                title: "Applies to the workshop example",
+                text: "Uses the idea correctly on the presenter’s case in the team’s own words.",
               },
               {
                 n: 1,
-                title: "Cleared",
-                text: "Change in thinking is small or not shown.",
-              },
-              {
-                n: 0,
-                title: "Not cleared",
-                text: "Not cleared by the end of the session.",
+                title: "Needs attention",
+                text: "Cannot yet use the idea on the example, even after a coaching question.",
               },
             ].map((s) => (
               <label key={s.n} className={score === s.n ? "chosen" : ""}>
@@ -289,22 +302,24 @@ export function CheckpointEditor({
             ))}
           </fieldset>
           <p className="field-hint score-explanation">
-            {score === 2
-              ? "A real change in thinking since the last checkpoint."
-              : score === 1
-                ? "Checkpoint cleared; change in thinking is small or not shown."
-                : score === 0
-                  ? "Not cleared by the end of the session."
-                  : "Assess the work after any corrections."}
+            {score === 4
+              ? "Applies the learning beyond YIC and connects it to a real person, community or issue."
+              : score === 3
+                ? "All look-fors ready, stress test passed, and one real project change."
+                : score === 2
+                  ? "Uses the idea correctly on the workshop example."
+                  : score === 1
+                    ? "Needs more coaching on the workshop example."
+                    : "Assess the work after any corrections."}
           </p>
           <label>
             Private observation
             <textarea
               required
+              placeholder="Who carried which part, brought others in, and how did the team handle disagreement?"
               rows={3}
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="What did you notice about the team’s work?"
             />
           </label>
           <p className="field-hint">

@@ -1,6 +1,6 @@
 import {PAGE_RHYTHM,wheelReadingProgress,wheelRadius,WHEEL_STEP_DEGREES} from './page-rhythm';
 export const POSSIBILITY_THEMES = [
-  'Environment', 'Education', 'Health', 'Food', 'Water', 'Energy',
+  'Environment', 'Health', 'Education', 'Energy', 'Water', 'Food',
 ] as const;
 /** Visual neighbours continue beyond the finite sequence's first and last stops. */
 export const POSSIBILITY_WHEEL_ITEMS=Array.from({length:POSSIBILITY_THEMES.length+6},(_,slot)=>{

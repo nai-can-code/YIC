@@ -787,3 +787,15 @@
     height: 68px;
   }
 }
+.project-zip {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 8px;
+  margin-top: 20px;
+  overflow-wrap: anywhere;
+}
+.project-zip > div { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.portal .project-zip label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.zip-picker { position: relative; padding: 10px 14px; border: 1px solid #96a69f; overflow: hidden; }
+.zip-picker:focus-within { outline: 2px solid #16332b; }
+.zip-picker input[type=file] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }

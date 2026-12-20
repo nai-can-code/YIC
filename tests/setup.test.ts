@@ -7,7 +7,7 @@ test('first-call SQL installs a fresh event, preserves organizer roles and refus
  const db=await database();
  try{
   // Preserve the Supabase auth/storage fixtures; remove the prior test app schema.
-  await db.exec('drop schema private cascade;drop schema public cascade;create schema public;');
+  await db.exec('delete from storage.buckets;drop schema private cascade;drop schema public cascade;create schema public;');
   const sql=firstRunSql(' Organizer@Example.com ',"Organizer's name");
   const results=await db.exec(sql),checks=results.at(-1)!.rows as {check_name:string;passed:boolean}[];
   assert.equal(checks.length,7);assert.ok(checks.every(c=>c.passed),JSON.stringify(checks));

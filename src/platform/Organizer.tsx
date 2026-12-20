@@ -188,18 +188,28 @@ function useAction(data: Workspace, reload: () => void) {
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
-  const run = async (action: string, value: unknown) => {
+  const run = async (
+    action: string,
+    value: unknown,
+    approval?: { email: string; team: string },
+  ) => {
     setBusy(true);
     setError("");
     setMessage("");
     try {
       const result = await rpc<{ ok: boolean; id: string | null }>(
-        "organizer_action",
-        {
-          p_event: data.event.id,
-          p_action: action,
-          p_data: value,
-        },
+        approval ? "approve_student" : "organizer_action",
+        approval
+          ? {
+              p_event: data.event.id,
+              p_email: approval.email,
+              p_team: approval.team,
+            }
+          : {
+              p_event: data.event.id,
+              p_action: action,
+              p_data: value,
+            },
       );
       reload();
       setMessage("Saved.");
@@ -234,6 +244,7 @@ function TeamsRoster({
       team_id: "",
       active: true,
     });
+  const pending = data.pending ?? [];
   const editingSelf = !!ownEmail && person.email === ownEmail;
   const editPerson = (email: string) => {
     const existing = data.roster.find((r) => r.email === email);
@@ -256,9 +267,28 @@ function TeamsRoster({
   };
   return (
     <div>
-      {ownPerson && (
-        <div className="admin-section-toolbar">
+      <div className="admin-roster-tabs" aria-label="Roster views">
+        {["Teams", "People", "Pending"].map((name) => (
           <button
+            key={name}
+            aria-pressed={rosterTab === name}
+            onClick={() => setRosterTab(name)}
+          >
+            {name}{" "}
+            <span>
+              (
+              {name === "Teams"
+                ? data.teams.length
+                : name === "Pending"
+                  ? pending.length
+                  : data.roster.length}
+              )
+            </span>
+          </button>
+        ))}
+        {ownPerson && (
+          <button
+            className="admin-self-roles"
             type="button"
             onClick={() => {
               setRosterTab("People");
@@ -267,21 +297,7 @@ function TeamsRoster({
           >
             Edit my roles
           </button>
-        </div>
-      )}
-      <div className="admin-roster-tabs" aria-label="Roster views">
-        {["Teams", "People"].map((name) => (
-          <button
-            key={name}
-            aria-pressed={rosterTab === name}
-            onClick={() => setRosterTab(name)}
-          >
-            {name}{" "}
-            <span>
-              ({name === "Teams" ? data.teams.length : data.roster.length})
-            </span>
-          </button>
-        ))}
+        )}
       </div>
       <section className="admin-roster-pane" hidden={rosterTab !== "Teams"}>
         <div className="team-queue">
@@ -338,6 +354,61 @@ function TeamsRoster({
           </div>
         </form>
       </section>
+      {rosterTab === "Pending" && (
+        <section>
+          <div className="admin-section-toolbar">
+            <span>
+              {pending.length
+                ? "Confirm each student’s email before assigning a team."
+                : "No students waiting."}
+            </span>
+            <button type="button" onClick={reload}>
+              Refresh list
+            </button>
+          </div>
+          {pending.map((student) => (
+            <form
+              className="pending-student"
+              key={student.email}
+              onSubmit={(event) => {
+                event.preventDefault();
+                const team_id = new FormData(event.currentTarget).get("team");
+                void a.run("approve_student", null, {
+                  email: student.email,
+                  team: String(team_id),
+                });
+              }}
+            >
+              <div>
+                <strong>{student.name}</strong>
+                <br />
+                {student.email}
+              </div>
+              <select
+                name="team"
+                required
+                defaultValue=""
+                aria-label={"Team for " + student.email}
+              >
+                <option value="" disabled>
+                  Choose team
+                </option>
+                {data.teams.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+              <button
+                className="primary"
+                disabled={a.busy || !data.teams.length}
+              >
+                Assign
+              </button>
+            </form>
+          ))}
+        </section>
+      )}
       <section className="admin-roster-pane" hidden={rosterTab !== "People"}>
         <label>
           Edit an existing person
@@ -640,7 +711,7 @@ function Imports({ data, reload }: { data: Workspace; reload: () => void }) {
     [replace, setReplace] = useState(false),
     [mode, setMode] = useState("csv"),
     [team, setTeam] = useState(data.teams[0]?.id || ""),
-    [checkpoint, setCheckpoint] = useState(data.event.current_checkpoint),
+    [checkpoint, setCheckpoint] = useState(data.checkpoints[0]?.number || 1),
     [judge, setJudge] = useState("");
   const run = async (apply: boolean) => {
     setBusy(true);
@@ -894,7 +965,7 @@ function Settings({ data, reload }: { data: Workspace; reload: () => void }) {
           <fieldset>
             <legend>Submissions</legend>
             <label>
-              Submission cutoff · Pacific time
+              Automatic closing · Pacific time (optional)
               <input
                 type="datetime-local"
                 value={deadline}
@@ -909,57 +980,11 @@ function Settings({ data, reload }: { data: Workspace; reload: () => void }) {
                   set({ ...settings, submissions_open: e.target.checked })
                 }
               />
-              Submission window open
+              Accept project submissions
             </label>
           </fieldset>
           <fieldset>
-            <legend>Event readiness</legend>
-            <label>
-              Event-day support owner
-              <input
-                value={settings.support_owner}
-                onChange={(e) =>
-                  set({ ...settings, support_owner: e.target.value })
-                }
-              />
-            </label>
-            {(["rubric_confirmed", "materials_verified"] as const).map(
-              (key) => (
-                <label className="check" key={key}>
-                  <input
-                    type="checkbox"
-                    checked={settings[key]}
-                    onChange={(e) =>
-                      set({ ...settings, [key]: e.target.checked })
-                    }
-                  />
-                  {key === "rubric_confirmed"
-                    ? "Rubric confirmed"
-                    : "Material links checked"}
-                </label>
-              ),
-            )}
-          </fieldset>
-          <fieldset>
-            <legend>Scoring</legend>
-            <label>
-              Current checkpoint
-              <select
-                value={settings.current_checkpoint}
-                onChange={(e) =>
-                  set({
-                    ...settings,
-                    current_checkpoint: Number(e.target.value),
-                  })
-                }
-              >
-                {data.checkpoints.map((c) => (
-                  <option key={c.number} value={c.number}>
-                    {c.number}. {c.title}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <legend>Judging & scoring</legend>
             {(["judging_open", "scoring_locked"] as const).map((key) => (
               <label className="check" key={key}>
                 <input
@@ -969,12 +994,14 @@ function Settings({ data, reload }: { data: Workspace; reload: () => void }) {
                     set({ ...settings, [key]: e.target.checked })
                   }
                 />
-                {key === "judging_open" ? "Judging open" : "Scoring locked"}
+                {key === "judging_open"
+                  ? "Allow judges to review"
+                  : "Lock all scoring"}
               </label>
             ))}
           </fieldset>
           <fieldset>
-            <legend>Feedback</legend>
+            <legend>Results</legend>
             <label className="check">
               <input
                 type="checkbox"
@@ -983,7 +1010,7 @@ function Settings({ data, reload }: { data: Workspace; reload: () => void }) {
                   set({ ...settings, feedback_released: e.target.checked })
                 }
               />
-              Release completed team-facing feedback
+              Release feedback to teams
             </label>
           </fieldset>
         </div>
@@ -1075,8 +1102,8 @@ function Results({ data, reload }: { data: Workspace; reload: () => void }) {
             <tr>
               <th>Team</th>
               <th>Pitch /20</th>
-              <th>Progress /10</th>
-              <th>Total /30</th>
+              <th>Progress /20</th>
+              <th>Total /40</th>
               <th>Complete</th>
               <th>Overall rank</th>
               <th>Growth rank</th>

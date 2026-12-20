@@ -46,6 +46,7 @@ export interface Content {
   description: string;
   demo_url: string;
   presentation_url: string;
+  zip_id?: string | null;
   artifact_id: string | null;
 }
 export const emptyContent: Content = {
@@ -144,6 +145,7 @@ export interface Workspace {
   reviews: Review[];
   feedback: Feedback[];
   artifacts: { id: string; name: string; path: string }[];
+  pending?: { email: string; name: string }[];
   roster: Roster[];
   results: Result[];
   awards: { award: string; team_id: string; rationale: string }[];

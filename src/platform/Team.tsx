@@ -5,12 +5,19 @@ import {
   WorkspaceFrame,
   Notice,
   ProjectPreview,
+  ZipDownload,
   date,
 } from "./shared";
 import PresentationStage from "./PresentationStage";
 import "./team-project.css";
 import { useAccess } from "./Auth";
-import { rpc, errorMessage, latestProject, uploadPresentation } from "./client";
+import {
+  rpc,
+  errorMessage,
+  latestProject,
+  uploadZip,
+  uploadPresentation,
+} from "./client";
 import {
   emptyContent,
   type Content,
@@ -64,6 +71,8 @@ export function TeamEditor({
     [error, setError] = useState(""),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
+    [zipProgress, setZipProgress] = useState<number | null>(null),
+    [zipFile, setZipFile] = useState({ id: "", name: "" }),
     [uploading, setUploading] = useState(false),
     [preview, setPreview] = useState(false),
     [presentationMode, setPresentationMode] = useState<"link" | "pdf">(
@@ -219,6 +228,23 @@ export function TeamEditor({
       setError(errorMessage(e));
     }
   };
+  const attachZip = async (file: File) => {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    setZipProgress(0);
+    try {
+      const id = await uploadZip(data.event.id, team.id, file, setZipProgress);
+      setZipFile({ id, name: file.name });
+      change("zip_id", id);
+      setMessage("ZIP uploaded. Save or submit to attach it.");
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+      setZipProgress(null);
+    }
+  };
   const upload = async (file: File | undefined) => {
     if (!file) return;
     setBusy(true);
@@ -353,6 +379,7 @@ export function TeamEditor({
               <p className="preserve-lines">
                 {content.description || "Add a short description."}
               </p>
+              {content.zip_id && <ZipDownload id={content.zip_id} />}
               {content.demo_url.startsWith("https://") && (
                 <a
                   href={content.demo_url}
@@ -449,6 +476,43 @@ export function TeamEditor({
                     onChange={(event) => change("demo_url", event.target.value)}
                   />
                 </label>
+                <div className="project-zip">
+                  <label>
+                    Project ZIP · optional · 50 MB max
+                    <span className="zip-picker">
+                      {content.zip_id ? "Replace ZIP" : "Choose ZIP"}
+                      <input
+                        type="file"
+                        accept=".zip,application/zip"
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          event.target.value = "";
+                          if (file) void attachZip(file);
+                        }}
+                      />
+                    </span>
+                  </label>
+                  {zipProgress !== null && (
+                    <span role="status">Uploading ZIP… {zipProgress}%</span>
+                  )}
+                  {content.zip_id && (
+                    <div>
+                      <span>
+                        {zipFile.id === content.zip_id
+                          ? zipFile.name
+                          : data.artifacts.find((a) => a.id === content.zip_id)
+                              ?.name || "Project ZIP"}
+                      </span>
+                      <ZipDownload id={content.zip_id} />
+                      <button
+                        type="button"
+                        onClick={() => change("zip_id", null)}
+                      >
+                        Remove ZIP
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
             {organizer && (
@@ -478,18 +542,16 @@ export function TeamEditor({
               <div className="project-deadline">
                 {data.event.submission_deadline ? (
                   <>Due {date(data.event.submission_deadline)}</>
+                ) : data.event.submissions_open ? (
+                  "Submissions open"
                 ) : (
-                  "Deadline coming soon"
+                  "Submissions closed"
                 )}
               </div>
               <button
                 className="primary"
                 type="button"
-                disabled={
-                  !organizer &&
-                  (!data.event.submissions_open ||
-                    !data.event.submission_deadline)
-                }
+                disabled={!organizer && !data.event.submissions_open}
                 onClick={() => void save(true)}
               >
                 {latest ? "Update submission" : "Submit project"}{" "}

@@ -447,12 +447,7 @@ export function ReviewEditor({
         }}
       >
         <fieldset
-          disabled={
-            data.event.scoring_locked ||
-            !data.event.rubric_confirmed ||
-            !!recovery ||
-            conflict
-          }
+          disabled={data.event.scoring_locked || !!recovery || conflict}
         >
           {data.criteria.map((c, index) =>
             organizer || step === index ? (

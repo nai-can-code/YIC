@@ -41,10 +41,6 @@ export default function OrganizerOverview({
     (person) => !data.memberships.some((m) => m.email === person.email),
   );
   const ready = [
-    { label: "Rubric confirmed", done: event.rubric_confirmed },
-    { label: "Submission cutoff set", done: !!event.submission_deadline },
-    { label: "Support owner named", done: !!event.support_owner },
-    { label: "Material links checked", done: event.materials_verified },
     {
       label: "Advisor rotations assigned",
       done: teams.length > 0 && !needsAdvisor.length,

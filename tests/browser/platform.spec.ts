@@ -163,16 +163,21 @@ async function connect(page: Page, role: string) {
         : null;
     calls.push({ name, body });
     if (name === "roster")
-      result = [
-        {
-          id: "self",
-          event_id: E,
-          email,
-          name: role,
-          roles: data.roster.find((r) => r.email === email)?.roles || [role],
-          active: true,
-        },
-      ];
+      result =
+        role === "new"
+          ? []
+          : [
+              {
+                id: "self",
+                event_id: E,
+                email,
+                name: role,
+                roles: data.roster.find((r) => r.email === email)?.roles || [
+                  role,
+                ],
+                active: true,
+              },
+            ];
     else if (name === "workspace") result = data;
     else if (name === "save_project") {
       if (body.p_version === 1 && body.p_content.title === "Conflict") {
@@ -328,10 +333,12 @@ test("team draft and explicit submission use distinct actions", async ({
     true,
   );
 });
-test("advisor reaches an assigned team and saves a zero", async ({ page }) => {
+test("advisor reaches an assigned team and saves level one", async ({
+  page,
+}) => {
   const { calls } = await connect(page, "advisor");
   await page.goto("/advisor");
-  await page.getByLabel("0 · Not cleared").check();
+  await page.getByLabel("1 · Needs attention").check();
   await page
     .getByLabel("Private observation")
     .fill("Team has not cleared the checkpoint.");
@@ -339,7 +346,7 @@ test("advisor reaches an assigned team and saves a zero", async ({ page }) => {
   await expect
     .poll(() => calls.some((c) => c.name === "save_checkpoint"))
     .toBe(true);
-  expect(calls.find((c) => c.name === "save_checkpoint")?.body.p_score).toBe(0);
+  expect(calls.find((c) => c.name === "save_checkpoint")?.body.p_score).toBe(1);
 });
 test("judge autosaves without disabling inputs and requires evidence", async ({
   page,
@@ -586,4 +593,91 @@ test("team draft recovery survives a reload without submitting", async ({
     "Unsaved project revision",
   );
   expect(calls.filter((c) => c.name === "save_project")).toHaveLength(0);
+});
+
+test("participant sign-in requests a team without granting access", async ({
+  page,
+}) => {
+  const { calls } = await connect(page, "new");
+  await page.goto("/team");
+  await expect(page.getByText("Waiting for your team.")).toBeVisible();
+  expect(calls.some((c) => c.name === "request_team")).toBeTruthy();
+  expect(calls.some((c) => c.name === "workspace")).toBeFalsy();
+});
+test("organizer assigns a waiting student", async ({ page }) => {
+  const { data, calls } = await connect(page, "organizer");
+  Object.assign(data, {
+    pending: [{ email: "new@example.com", name: "New Student" }],
+  });
+  await page.goto("/organizer");
+  await page
+    .getByRole("button", { name: "Teams & roster", exact: true })
+    .click();
+  await page.getByRole("button", { name: /Pending/ }).click();
+  await page.getByLabel("Team for new@example.com").selectOption(T);
+  await page.getByRole("button", { name: "Assign", exact: true }).click();
+  await expect
+    .poll(() => calls.find((c) => c.name === "approve_student")?.body)
+    .toEqual({ p_event: E, p_email: "new@example.com", p_team: T });
+});
+
+test("50 MB ZIP uploads in chunks and recovers from an interrupted chunk", async ({
+  page,
+}) => {
+  const { calls } = await connect(page, "student");
+  await page.route("**/rpc/prepare_artifact", (route) =>
+    route.fulfill({ json: { id: "zip-test", path: "team/source.zip" } }),
+  );
+  let offset = 0,
+    interrupted = false;
+  const chunks: number[] = [];
+  await page.route("https://yic-test.storage.supabase.co/**", async (route) => {
+    const request = route.request();
+    const headers: Record<string, string> = {
+      "Tus-Resumable": "1.0.0",
+      "Access-Control-Expose-Headers":
+        "Location, Upload-Offset, Upload-Length, Tus-Resumable",
+      "Upload-Length": String(50 * 1024 * 1024),
+    };
+    if (request.method() === "POST") {
+      headers.Location = request.url() + "/1";
+      await route.fulfill({ status: 201, headers });
+      return;
+    }
+    if (request.method() === "PATCH") {
+      if (offset && !interrupted) {
+        interrupted = true;
+        await route.fulfill({ status: 503, headers });
+        return;
+      }
+      const bytes = request.postDataBuffer()!.length;
+      chunks.push(bytes);
+      offset += bytes;
+    }
+    headers["Upload-Offset"] = String(offset);
+    await route.fulfill({
+      status: request.method() === "HEAD" ? 200 : 204,
+      headers,
+    });
+  });
+  await page.goto("/team");
+  await page.getByLabel(/Project ZIP/).evaluate((el) => {
+    const transfer = new DataTransfer();
+    transfer.items.add(
+      new File(
+        ["PK\x03\x04", new Uint8Array(50 * 1024 * 1024 - 4)],
+        "project.zip",
+      ),
+    );
+    (el as HTMLInputElement).files = transfer.files;
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await expect(page.getByRole("status")).toContainText("ZIP uploaded", {
+    timeout: 20000,
+  });
+  expect(interrupted).toBe(true);
+  expect(chunks).toEqual([...Array(8).fill(6 * 1024 * 1024), 2 * 1024 * 1024]);
+  expect(calls.find((c) => c.name === "register_artifact")?.body.p_id).toBe(
+    "zip-test",
+  );
 });

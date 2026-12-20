@@ -101,7 +101,7 @@ function seed(): Workspace {
       support_owner: "Sample organizer",
       current_checkpoint: 1,
       feedback_released: false,
-      rubric_version: "2026-v1",
+      rubric_version: "2026-v2",
       rubric_started_at: null,
     },
     teams,
@@ -322,7 +322,7 @@ export async function previewRpc(
       );
     if ((old?.version || 0) !== args.p_version) conflict();
     if (
-      ![0, 1, 2].includes(args.p_score as number) ||
+      ![1, 2, 3, 4].includes(args.p_score as number) ||
       !String(args.p_observation || "").trim()
     )
       throw new Error("Choose a score and add a private observation.");

@@ -91,6 +91,21 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
           args,
         ),
       );
+    ids.newcomer="20260000-0000-0000-0001-000000000099";
+    await db.query("insert into auth.users values($1,'new@example.com',now(),$2)",[ids.newcomer,{full_name:"New Student"}]);
+    await db.query("insert into auth.identities values($1,'google')",[ids.newcomer]);
+    await login("newcomer");
+    await call("request_team",[]);
+    await call("request_team",[]);
+    await assert.rejects(call("workspace",[E,"student"]),/denied/);
+    const approve=()=>call("approve_student",[E,"new@example.com",T2]);
+    await assert.rejects(approve(),/Refresh/);
+    await login("org");
+    assert.deepEqual((await call("workspace",[E,"organizer"])).pending,[{email:"new@example.com",name:"New Student"}]);
+    await approve();
+    await assert.rejects(approve(),/Refresh/);
+    await login("newcomer");
+    assert.equal((await call("workspace",[E,"student"])).teams[0].id,T2);
     await login("student");
     assert.equal((await db.query("select * from teams")).rows.length, 1);
     const w = await call("workspace", [E, "student"]);
@@ -162,10 +177,8 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
       E,
       "settings",
       {
-        rubric_confirmed: true,
-        support_owner: "Organizer on duty",
         submissions_open: true,
-        submission_deadline: "2099-01-01T00:00:00Z",
+        submission_deadline: null,
       },
     ]);
     await call("organizer_action", [
@@ -207,13 +220,13 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
       E,
       T1,
       1,
-      0,
-      "Not cleared",
+      1,
+      "Needs attention",
     ]);
-    assert.equal(assessment.score, 0);
+    assert.equal(assessment.score, 1);
     await assert.rejects(
-      call("save_checkpoint", [E, T1, 1, 3, "Invalid", 1]),
-      /Choose 0, 1 or 2/,
+      call("save_checkpoint", [E, T1, 1, 5, "Invalid", 1]),
+      /Choose a level from 1 to 4/,
     );
     await login("org");
     await call("organizer_action", [
@@ -231,7 +244,7 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
       E,
       T1,
       1,
-      2,
+      4,
       "Corrected after reassignment",
       1,
     ]);
@@ -241,20 +254,20 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
         E,
         T1,
         cp,
-        2,
+        4,
         "Paper observation",
         0,
         "advisor@example.com",
         "paper",
       ]);
     const progressOnly = await call("organizer_results", [E]);
-    assert.equal(progressOnly[0].progress, 10);
+    assert.equal(progressOnly[0].progress, 20);
     assert.equal(progressOnly[0].pitch, null);
     assert.equal(progressOnly[0].overall_rank, null);
     await call("organizer_action", [
       E,
       "settings",
-      { judging_open: true, materials_verified: true },
+      { judging_open: true },
     ]);
     await login("judge");
     await assert.rejects(
@@ -310,7 +323,7 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
     await login("org");
     results = await call("organizer_results", [E]);
     assert.equal(results[0].pitch, 19);
-    assert.equal(results[0].total, 29);
+    assert.equal(results[0].total, 39);
     assert.equal(results[0].complete, true);
     assert.equal(results[0].overall_rank, 1);
     await login("student");
@@ -357,7 +370,7 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
       (await db.query("select * from review_feedback")).rows.length,
       0,
     );
-    // Perfect scores reach exactly 30; display rounding never affects calculations.
+    // Perfect scores reach exactly 40; display rounding never affects calculations.
     await login("judge2");
     await call("save_review", [
       E,
@@ -371,7 +384,7 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
     ]);
     await login("org");
     const perfectResults = await call("organizer_results", [E]);
-    assert.equal(perfectResults[0].total, 30);
+    assert.equal(perfectResults[0].total, 40);
     // Imports exercise exactly the production write paths and roll preview changes back.
     await login("org");
     const rows = [
@@ -393,7 +406,7 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
           [T1],
         )
       ).rows[0].score,
-      2,
+      4,
     );
     await assert.rejects(
       call("import_scores", [E, "checkpoint", rows, true]),
@@ -449,6 +462,19 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
     assert.equal(results[0].stale_reviews, 2);
     // Immutable private PDFs: only their team can upload and only submitted PDFs reach judges.
     await login("student");
+    await assert.rejects(call("prepare_artifact",[E,T1,"too-big.zip",52428801]),/50 MB/);
+    const zip=await call("prepare_artifact",[E,T1,"project.zip",52428800]);
+    await assert.rejects(call("register_artifact",[zip.id]),/incomplete/);
+    await db.query("insert into storage.objects(bucket_id,name,metadata) values('project-zips',$1,$2)",[zip.path,{size:52428800,mimetype:"application/zip"}]);
+    await call("register_artifact",[zip.id]);
+    const zipVisible=async()=> (await db.query("select * from storage.objects where name=$1",[zip.path])).rows.length;
+    assert.equal(await zipVisible(),1);
+    await login("other");
+    assert.equal(await zipVisible(),0);
+    await assert.rejects(call("save_project",[E,T2,0,{...content,zip_id:zip.id}]),/ZIP/);
+    await login("judge");
+    assert.equal(await zipVisible(),0);
+    await login("student");
     const artifact = await call("prepare_artifact", [E, T1, "slides.pdf", 12]);
     await db.query(
       "insert into storage.objects(bucket_id,name,metadata) values('presentations',$1,$2)",
@@ -498,10 +524,11 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
       E,
       T1,
       4,
-      { ...content, presentation_url: "", artifact_id: artifact.id },
+      { ...content, presentation_url: "", artifact_id: artifact.id, zip_id:zip.id },
       true,
     ]);
     await login("judge");
+    assert.equal(await zipVisible(),1);
     assert.equal(
       (
         await db.query("select * from storage.objects where name=$1", [
@@ -563,7 +590,7 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
       /closed/,
     );
     console.log(
-      "Verified team isolation, optimistic conflicts, frozen submissions, rotation handover, zero vs missing, individual averages, feedback release, transactional imports, stale reviews, deadlines and scoring locks.",
+      "Verified team isolation, optimistic conflicts, frozen submissions, rotation handover, level one vs missing, individual averages, feedback release, transactional imports, stale reviews, deadlines and scoring locks.",
     );
   } finally {
     await db.close();

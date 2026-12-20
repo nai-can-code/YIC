@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 export async function database() {
   const db = new PGlite();
   await db.exec(`create role anon;create role authenticated;create schema auth;create schema storage;
- create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
+ create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,raw_user_meta_data jsonb);
  create table auth.identities(user_id uuid,provider text);
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
  grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;
@@ -16,6 +16,8 @@ export async function database() {
     readFileSync("supabase/migrations/202611280001_platform.sql", "utf8"),
   );
   await db.exec(readFileSync("supabase/seed.sql", "utf8"));
+  await db.exec(readFileSync("supabase/migrations/202611280002_scoring_and_event_controls.sql", "utf8"));
+  await db.exec(readFileSync("supabase/migrations/202611280003_participants_and_zip.sql", "utf8"));
   return db;
 }
 if (process.argv[1]?.endsWith("database.ts")) {

@@ -122,6 +122,32 @@ export function Notice({
     </p>
   ) : null;
 }
+export function ZipDownload({ id }: { id: string }) {
+  const [error, setError] = useState("");
+  return (
+    <>
+      <button
+        type="button"
+        onClick={async () => {
+          setError("");
+          try {
+            const link = document.createElement("a");
+            link.href = await presentationDownload(id, true);
+            link.download = "project.zip";
+            link.click();
+            if (link.href.startsWith("blob:"))
+              setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+          } catch (e) {
+            setError(errorMessage(e));
+          }
+        }}
+      >
+        Download ZIP ↓
+      </button>
+      {error && <span role="alert">{error}</span>}
+    </>
+  );
+}
 export function MaterialLinks({ content }: { content: Content }) {
   const [pdf, setPdf] = useState(""),
     [error, setError] = useState(""),
@@ -149,6 +175,7 @@ export function MaterialLinks({ content }: { content: Content }) {
   }, [content.artifact_id, revision]);
   return (
     <div className="material-links">
+      {content.zip_id && <ZipDownload id={content.zip_id} />}
       {content.demo_url && (
         <a href={content.demo_url} target="_blank" rel="noopener noreferrer">
           Open prototype ↗

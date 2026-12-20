@@ -41,6 +41,22 @@ test("local team preview saves drafts separately, attaches a PDF and submits a s
     buffer: Buffer.from("%PDF-1.4\nSample local file\n%%EOF"),
   });
   await expect(page.getByRole("status")).toContainText("PDF uploaded");
+  const input = page.getByLabel(/Project ZIP/);
+  await input.setInputFiles({
+    name: "fake.zip",
+    mimeType: "application/zip",
+    buffer: Buffer.alloc(100),
+  });
+  await expect(page.getByRole("alert")).toContainText("nonempty ZIP");
+  await input.setInputFiles({
+    name: "source.zip",
+    mimeType: "application/zip",
+    buffer: Buffer.from(
+      "UEsDBBQAAAAAAJm1k12CidH3BQAAAAUAAAAKAAAAaW5kZXguaHRtbEhlbGxvUEsBAhQDFAAAAAAAmbWTXYKJ0fcFAAAABQAAAAoAAAAAAAAAAAAAAIABAAAAAGluZGV4Lmh0bWxQSwUGAAAAAAEAAQA4AAAALQAAAAAA",
+      "base64",
+    ),
+  });
+  await expect(page.getByRole("status")).toContainText("ZIP uploaded");
   await page.getByRole("button", { name: "Update submission" }).click();
   await expect(page.getByRole("status")).toHaveText("Submission received.");
   await page.reload();
@@ -55,17 +71,20 @@ test("local team preview saves drafts separately, attaches a PDF and submits a s
   await expect(
     page.getByRole("link", { name: "Open presentation PDF" }).first(),
   ).toHaveAttribute("href", /^blob:/);
+  await expect(
+    page.locator("details .project-preview").getByText(/Download ZIP/),
+  ).toBeVisible();
   expect(external).toEqual([]);
 });
 
-test("advisor preview opens an assignment, saves a zero and advances", async ({
+test("advisor preview opens an assignment, saves level one and advances", async ({
   page,
 }) => {
   await page.goto("http://127.0.0.1:5178/preview/advisor");
   await expect(
     page.getByRole("heading", { name: "Understanding the issue" }),
   ).toBeVisible();
-  await page.getByLabel("0 · Not cleared").check();
+  await page.getByLabel("1 · Needs attention").check();
   await page
     .getByLabel("Private observation")
     .fill("The team still needs to separate assumptions from evidence.");
@@ -82,7 +101,7 @@ test("advisor preview opens an assignment, saves a zero and advances", async ({
   await page
     .getByRole("combobox", { name: "Assigned team", exact: true })
     .selectOption("sample-team-1");
-  await expect(page.getByLabel("0 · Not cleared")).toBeChecked();
+  await expect(page.getByLabel("1 · Needs attention")).toBeChecked();
 });
 
 test("judge preview scores all criteria, autosaves and safely leaves a fresh edit", async ({

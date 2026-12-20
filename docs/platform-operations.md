@@ -34,7 +34,7 @@ values ('20260000-0000-0000-0000-000000000001',
 
 Use a lowercase email. No organizer is seeded automatically. Google sign-in creates an Auth identity, but the verified email must match an active roster entry to access any event data. An unknown person gets no team, scores, notes or files.
 
-6. Sign in as that organizer at `/organizer`. Create teams, import the 44 students and staff, assign students and load rotations. Roles use `student`, `advisor`, `judge`, `organizer`; multiple roles in roster CSV are separated with `|`. The app supports multiple event grants without guessing which event the user means.
+6. Sign in as that organizer at `/organizer`. Create teams, add staff and load rotations. Students can sign in through /team and wait for assignment. Roles use `student`, `advisor`, `judge`, `organizer`; multiple roles in roster CSV are separated with `|`. The app supports multiple event grants without guessing which event the user means.
 
 For local Supabase, install its CLI, start Docker, then run `supabase start`. Enable Google and set the local OAuth environment values only if testing real Google locally. Local email/password accounts do not bypass the production Google-identity check.
 
@@ -45,9 +45,10 @@ Create preview and production frontend projects with Vite, root directory `.`, b
 ## Event readiness
 
 - Confirm the supplied rubric with organizers. The proposed AI-privacy penalty remains disabled. Criteria and weights are not editable through the app; after the first score the rubric version is fixed. Any substantive change requires a reviewed migration and assessment reconciliation.
-- Create teams and set presentation order. Import Google-account emails rather than assuming students' registration addresses are Google accounts.
-- Fill all five advisor rotations for every team; set the current checkpoint as workshops progress. Reassigning an advisor preserves the official team/checkpoint score and audit history.
-- Set an event-day support owner, configure the submission cutoff in **Pacific time**, confirm the rubric, then open submissions. Draft work is allowed before opening but all student changes stop at the cutoff.
+- Create teams and set presentation order. Have students sign in through /team. Open Teams & roster → Pending and refresh the list. Confirm each email with the student, choose their team and click Assign. Students click Check team access. Use People for later changes.
+- Fill all five advisor rotations for every team. Advisors select their assigned checkpoint independently. Reassigning an advisor preserves the official team/checkpoint score and audit history.
+- Open submissions when ready and optionally set an automatic closing time in **Pacific time**. Draft work is allowed before opening but all student changes stop at the cutoff.
+- Optional project ZIPs upload directly to the private project-zips bucket. Set the global Storage limit to 50 MB. Replacements and detached uploads consume storage. Check usage before the event. Treat files as untrusted and never run student code on a judging device.
 - Verify presentation and demo links on the actual judging device. PDFs are private, immutable files; signed links expire after two minutes and can be refreshed. External links can change independently of the saved submission snapshot.
 - Confirm the judge roster and material links before opening judging. Scoring starts locked; explicitly unlock after rubric, support and rotations are ready.
 - Every judge assesses every submitted team. Save a draft during a pitch; complete the review after checking all five scores and evidence for any 1 or 4.
@@ -64,7 +65,7 @@ Private observations and judge notes stay restricted. Student-facing feedback is
 ## Deliberation, corrections and recovery
 
 - Export submitted versions, checkpoint scores and judge scores before deliberation and after final corrections. Private-note exports are explicitly labelled; store them for organizer use only.
-- Missing scores are not zeros. Results are provisional until all five checkpoints and all active judges' completed reviews exist. Reviews referencing an older corrected submission are flagged as stale and must be completed again before the team is final-ranked.
+- Checkpoint scores range from 1 to 4, with 20 possible progress points and 20 pitch points. Missing scores remain unscored. Results are provisional until all five checkpoints and all active judges' completed reviews exist. Reviews referencing an older corrected submission are flagged as stale and must be completed again before the team is final-ranked.
 - Best Overall uses exact total then pitch score. Remaining ties require deliberation. Most Growth uses completed checkpoint totals, then revision-log review and advisor observations. Criterion award candidates are shown; record the final decision and rationale in Results.
 - Exceptional project corrections require a reason and, after judging opens, acknowledgment that judges may have reviewed another version. Previous submissions and referenced PDFs are never overwritten.
 - Draft save conflicts preserve form contents. Ask the teammate to copy their unsaved text, then reload the latest saved version. Judge and team draft recovery copies are scoped to the signed-in user and event; they are cleared on explicit sign-out. Team drafts are saved locally for recovery, not automatically submitted to the server. A version mismatch offers the copy for manual reconciliation rather than silently restoring it.
