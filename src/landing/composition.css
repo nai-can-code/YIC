@@ -3,3 +3,63 @@
 @media(max-width:700px){.poster-question-context{bottom:28px;font-size:14px}}
 @media(max-height:700px) and (min-width:701px){.poster-question-context{bottom:20px;font-size:14px}}
 @media(prefers-reduced-motion:reduce){.poster-question-context{opacity:1}}
+
+.mobile-type-stack {display:none}
+@media (max-width:700px) {
+  .poster-opening {height:auto}
+  .poster-opening-stage {position:relative;top:auto;height:auto;overflow:visible;contain:none}
+  .poster-opening .poster-hero {
+    position:relative;min-height:calc(100svh - 72px);height:auto;
+    visibility:visible!important;transform:none!important;will-change:auto
+  }
+  .poster-wheel-anchor {top:calc(100svh - 72px)}
+  .poster-wheel {
+    position:relative;height:auto;contain:none;overflow:visible;
+    transform:none!important;clip-path:none!important;will-change:auto;
+    padding:0 var(--edge) 10svh
+  }
+  .poster-wheel .possibility-orbit {display:none}
+  .poster-wheel .possibility-heading {
+    position:sticky;top:72px;left:auto;transform:none;translate:none!important;width:auto;
+    padding:24px 0 36px;margin:0;font-size:min(8vw,42px);
+    background:linear-gradient(var(--paper) 80%,transparent)
+  }
+  .poster-wheel .possibility-accessible-list {
+    position:static;clip-path:none;overflow:visible;width:auto;height:auto;
+    padding:0;margin:0;display:grid;gap:0;list-style:none
+  }
+  .poster-wheel .possibility-accessible-list li {
+    font:600 14vw/1 Bricolage,sans-serif;letter-spacing:-.06em;
+    padding:4svh 0;transform-origin:left center
+  }
+  .poster-opening+.poster-experience,.gallery-grid-section {margin-top:0}
+  .gallery-type-stage {display:none}
+  .gallery-type-track {display:block;height:auto;background:var(--paper);overflow:hidden}
+  .mobile-type-stack {
+    display:grid;text-align:center;padding:14svh 0;
+    font:650 14vw/.86 Bricolage,sans-serif;letter-spacing:-.055em;color:var(--forest)
+  }
+  .mobile-type-stack span:first-child,.mobile-type-stack span:last-child {opacity:.16}
+  .mobile-type-stack span:nth-child(even) {opacity:.46}
+}
+@media (max-width:700px) and (prefers-reduced-motion:no-preference) {
+  @supports (animation-timeline:view()) {
+    .poster-wheel .possibility-accessible-list li {
+      animation:mobile-theme linear both;
+      animation-timeline:view();
+      animation-range:entry 0% exit 100%
+    }
+    .mobile-type-stack span {
+      animation:mobile-ink linear both;
+      animation-timeline:view()
+    }
+  }
+}
+@keyframes mobile-theme {
+  0%,85%,100% {opacity:.32;transform:scale(.75)}
+  35%,50% {opacity:1;transform:scale(1)}
+}
+@keyframes mobile-ink {
+  0%,22%,78%,100% {opacity:.14}
+  46%,54% {opacity:1}
+}

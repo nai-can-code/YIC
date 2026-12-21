@@ -56,7 +56,7 @@ test('native scroll timelines move the wheel and type without rewriting text sty
  })).toBe(true);
  // Resizing rebuilds the timeline against the new document/viewport dimensions.
  await page.setViewportSize({width:390,height:844});await painted(page);
- await expect(page.locator('.poster-study')).toHaveAttribute('data-scroll-driver','native');
+ await expect(page.locator('.poster-study')).toHaveAttribute('data-scroll-driver','javascript');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
  await page.emulateMedia({reducedMotion:'reduce'});await painted(page);
  expect(await page.evaluate(()=>document.getAnimations().filter(a=>a.id.startsWith('yic-scroll-')).length)).toBe(0);

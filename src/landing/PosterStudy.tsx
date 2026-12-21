@@ -80,10 +80,10 @@ export default function PosterStudy({ pageView = false }: { pageView?: boolean }
       element.dataset.scrollDriver='javascript';
     };
     const requestNative=()=>{
-      if(!nativeSupported||nativeFailed||!nativeDirty||nativeJob!==null)return;
+      if(viewport.width<=700||!nativeSupported||nativeFailed||!nativeDirty||nativeJob!==null)return;
       const build=()=>{
         nativeJob=null;
-        if(disposed||media.matches||anchorPane||intro.sample(performance.now()).running)return;
+        if(disposed||viewport.width<=700||media.matches||anchorPane||intro.sample(performance.now()).running)return;
         nativeMotion=createNativeScrollMotion({width:viewport.width,height:viewport.height,sceneHeight,typeTravel,scrollRange:document.documentElement.scrollHeight-viewport.height,bounds,labels:wheelLabels,tiles:typeCanvas?[]:typeTiles});
         nativeDirty=false;nativeFailed=!nativeMotion;
         element.dataset.scrollDriver=nativeMotion?'native':'javascript';schedule();
@@ -109,20 +109,20 @@ export default function PosterStudy({ pageView = false }: { pageView?: boolean }
         viewport={width:document.documentElement.clientWidth,height:innerHeight};
         const rect=slot.getBoundingClientRect();destination={left:rect.left,top:rect.top,width:rect.width,height:rect.height};
         sceneHeight=openingStage.offsetHeight;
-        const budget=galleryTravelBudget(viewport.height,scenes.reduce((total,scene)=>total+scene.offsetHeight,0),media.matches);
+        const budget=viewport.width<=700?0:galleryTravelBudget(viewport.height,scenes.reduce((total,scene)=>total+scene.offsetHeight,0),media.matches);
         if(Math.abs(budget-typeTravel)>.5){typeTravel=budget;element.style.setProperty('--type-scroll-travel',`${typeTravel}px`);}
         bounds={about:docTop(about),days:docTop(dayGrid),gallery:docTop(gallery),type:docTop(typeTrack),opening:docTop(stage)-(viewport.width<=700?72:84)};
         if(anchorPane===gallery)settleGalleryAnchor=true;
         if(anchorPane&&location.hash==='#poster-gallery-entry')settleTypeAnchor=true;
-        measurePossibilityLabels(wheelLabels,viewport.width,sceneHeight);
-        typeTiles=measureTypeTiles(typeField,typeRows);
+        if(viewport.width>700)measurePossibilityLabels(wheelLabels,viewport.width,sceneHeight);
+        typeTiles=viewport.width<=700?[]:measureTypeTiles(typeField,typeRows);
         for(const scene of scenes)scene.dataset.stackFit=String(scene.offsetHeight<=viewport.height-(viewport.width<=700?72:84));
         // Image loads can update intro measurements without changing scroll geometry.
         // Keep running timelines intact unless their coordinate system actually changed.
         const geometry=JSON.stringify([viewport.width,viewport.height,sceneHeight,typeTravel,bounds.opening,bounds.days,bounds.type,document.documentElement.scrollHeight,media.matches,fontsReady,devicePixelRatio,...typeTiles.flatMap(t=>[t.x,t.y,t.rowWidth,t.fieldWidth,t.fieldHeight])]);
         if(geometry!==nativeGeometry){
           stopNative();nativeDirty=true;nativeGeometry=geometry;
-          if(useTypeCanvas&&fontsReady&&!media.matches&&viewport.height>600&&!canvasFailed){
+          if(viewport.width>700&&useTypeCanvas&&fontsReady&&!media.matches&&viewport.height>600&&!canvasFailed){
             if(!typeCanvas)typeCanvas=createTypeCanvas(typeStage,()=>{typeCanvas?.destroy();typeCanvas=null;canvasFailed=true;typeStage.dataset.typeRenderer='dom';nativeGeometry='';measure();});
             try{typeCanvas?.measure(typeTiles,viewport.width,typeStage.clientHeight);}catch{typeCanvas?.destroy();typeCanvas=null;canvasFailed=true;}
           }else{typeCanvas?.destroy();typeCanvas=null;}
@@ -175,36 +175,39 @@ export default function PosterStudy({ pageView = false }: { pageView?: boolean }
         setStyle(pane,'transform',`translate3d(0,${motion.y}px,0) scale(${motion.scale})`);
         setStyle(pane,'border-radius',`${motion.radius}px`);lastMotion.set(pane,motion);
       }
-      // Exit once to settle a scene, then leave it asleep until it is near the viewport.
-      const openingActive=scroll<bounds.days+sceneHeight;
-      if(openingStage.dataset.motionActive!==String(openingActive))openingStage.dataset.motionActive=String(openingActive);
-      if(openingActive||openingWasActive||measured){
-        const distance=anchorPane===wheelPane?Math.max(scroll-bounds.opening,viewport.height*.85):scroll-bounds.opening;
-        const opening=heroWheelFrame(distance,viewport.height,sceneHeight,media.matches,viewport.width<=700,viewport.width,true);
-        setStyle(heroPane,'transform',`translate3d(${opening.heroX}px,${opening.heroY}px,0) rotate(${opening.heroRotation}deg) scale(${opening.heroScale})`);
-        const departure=wheelDayFrame(bounds.days-scroll,viewport.height,viewport.width<=700?72:84,opening.wheelProgress,media.matches,anchorPane?.dataset.motionSurface==='days');
-        setStyle(wheelPane,'transform',`translate3d(${opening.wheelX}px,${opening.wheelY+departure.lift}px,0) rotate(${opening.wheelRotation}deg)`);
-        setStyle(wheelHeading,'translate',`0 ${departure.headingOffset}px`);
-        const curveHeight=Math.min(90,viewport.height*.12);
-        setStyle(firstDaySurface,'--day-curve-height',`${curveHeight}px`);
-        setStyle(firstDaySurface,'--day-curve-scale',String(departure.curve/Math.max(1,curveHeight)));
-        setStyle(wheelPane,'clip-path',media.matches||opening.handoff>=1?'none':`circle(${opening.revealRadius}px at ${opening.revealX}px ${opening.revealY}px)`);
-        setStyle(heroPane,'visibility',opening.handoff>=1&&!media.matches?'hidden':'visible');
-        if(!nativeMotion)drawPossibilityLabels(wheelLabels,opening.wheelProgress,viewport.width,sceneHeight,media.matches,opening.wheelLead+departure.carry,true);
+      // Phones use normal document flow for both sections.
+      if(viewport.width>700){
+        // Exit once to settle a scene, then leave it asleep until it is near the viewport.
+        const openingActive=scroll<bounds.days+sceneHeight;
+        if(openingStage.dataset.motionActive!==String(openingActive))openingStage.dataset.motionActive=String(openingActive);
+        if(openingActive||openingWasActive||measured){
+          const distance=anchorPane===wheelPane?Math.max(scroll-bounds.opening,viewport.height*.85):scroll-bounds.opening;
+          const opening=heroWheelFrame(distance,viewport.height,sceneHeight,media.matches,viewport.width<=700,viewport.width,true);
+          setStyle(heroPane,'transform',`translate3d(${opening.heroX}px,${opening.heroY}px,0) rotate(${opening.heroRotation}deg) scale(${opening.heroScale})`);
+          const departure=wheelDayFrame(bounds.days-scroll,viewport.height,viewport.width<=700?72:84,opening.wheelProgress,media.matches,anchorPane?.dataset.motionSurface==='days');
+          setStyle(wheelPane,'transform',`translate3d(${opening.wheelX}px,${opening.wheelY+departure.lift}px,0) rotate(${opening.wheelRotation}deg)`);
+          setStyle(wheelHeading,'translate',`0 ${departure.headingOffset}px`);
+          const curveHeight=Math.min(90,viewport.height*.12);
+          setStyle(firstDaySurface,'--day-curve-height',`${curveHeight}px`);
+          setStyle(firstDaySurface,'--day-curve-scale',String(departure.curve/Math.max(1,curveHeight)));
+          setStyle(wheelPane,'clip-path',media.matches||opening.handoff>=1?'none':`circle(${opening.revealRadius}px at ${opening.revealX}px ${opening.revealY}px)`);
+          setStyle(heroPane,'visibility',opening.handoff>=1&&!media.matches?'hidden':'visible');
+          if(!nativeMotion)drawPossibilityLabels(wheelLabels,opening.wheelProgress,viewport.width,sceneHeight,media.matches,opening.wheelLead+departure.carry,true);
+        }
+        openingWasActive=openingActive;
+        const kinetic=galleryKineticFrame(bounds.type-scroll,viewport.width,viewport.height,media.matches,typeTravel);
+        if(typeTrack.dataset.typeProgress!==String(kinetic.progress))typeTrack.dataset.typeProgress=String(kinetic.progress);
+        const typeActive=!media.matches&&viewport.height>600&&scroll+viewport.height>=bounds.type&&kinetic.progress<1;
+        if(typeStage.dataset.motionActive!==String(typeActive))typeStage.dataset.motionActive=String(typeActive);
+        if(typeActive||typeWasActive||measured){
+          setStyle(typeStage,'visibility',kinetic.hidden||!typeActive?'hidden':'visible');
+          setStyle(typeStage,'clip-path','none');
+          const stageLift=Math.max(-(viewport.height-(viewport.width<=700?72:84)),Math.min(0,bounds.gallery-scroll-viewport.height));
+          setStyle(typeStage,'transform',`translate3d(0,${stageLift}px,0)`);
+          if(typeCanvas)typeCanvas.draw(kinetic);else if(!nativeMotion)drawTypeTiles(typeTiles,kinetic);
+        }
+        typeWasActive=typeActive;
       }
-      openingWasActive=openingActive;
-      const kinetic=galleryKineticFrame(bounds.type-scroll,viewport.width,viewport.height,media.matches,typeTravel);
-      if(typeTrack.dataset.typeProgress!==String(kinetic.progress))typeTrack.dataset.typeProgress=String(kinetic.progress);
-      const typeActive=!media.matches&&viewport.height>600&&scroll+viewport.height>=bounds.type&&kinetic.progress<1;
-      if(typeStage.dataset.motionActive!==String(typeActive))typeStage.dataset.motionActive=String(typeActive);
-      if(typeActive||typeWasActive||measured){
-        setStyle(typeStage,'visibility',kinetic.hidden||!typeActive?'hidden':'visible');
-        setStyle(typeStage,'clip-path','none');
-        const stageLift=Math.max(-(viewport.height-(viewport.width<=700?72:84)),Math.min(0,bounds.gallery-scroll-viewport.height));
-        setStyle(typeStage,'transform',`translate3d(0,${stageLift}px,0)`);
-        if(typeCanvas)typeCanvas.draw(kinetic);else if(!nativeMotion)drawTypeTiles(typeTiles,kinetic);
-      }
-      typeWasActive=typeActive;
       setStyle(galleryArrival,'transform','none');
       setStyle(element,'--pointer-x',`${media.matches?0:pointer.x}px`);setStyle(element,'--pointer-y',`${media.matches?0:pointer.y}px`);
       if(!state.running&&!anchorPane&&!media.matches)requestNative();
@@ -271,7 +274,7 @@ export default function PosterStudy({ pageView = false }: { pageView?: boolean }
   },[pageView]);
   return <div className="experience poster-study" ref={root} style={rhythmStyle}>
     <a href="#poster-about" className="poster-skip">Skip to content</a>
-    <header className="poster-nav"><a href="#poster-top" ref={home} aria-label="YIC home"><span className="sr-only">Youth Innovation Challenge</span></a><span className="poster-arrival-name">Youth Innovation Challenge</span><nav className="poster-nav-links" aria-label="Main navigation"><div className="poster-nav-public"><a className="poster-about-link" href="#poster-info">About YIC</a><a href="#poster-gallery">Projects</a></div><a className="poster-participant-link" href="/team">Participant access <Arrow/></a></nav></header>
+    <header className="poster-nav"><a href="#poster-top" ref={home} aria-label="YIC home"><span className="sr-only">Youth Innovation Challenge</span></a><span className="poster-arrival-name">Youth Innovation Challenge</span><nav className="poster-nav-links" aria-label="Main navigation"><div className="poster-nav-public"><a className="poster-about-link" href="#poster-info">About YIC</a><a href="#poster-gallery">Projects</a></div><a className="poster-participant-link" href="/workspaces">My workspace <Arrow/></a></nav></header>
     <svg className="poster-entrance-cover" ref={cover} aria-hidden="true" preserveAspectRatio="none"><defs><mask id="poster-entrance-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%"><rect width="100%" height="100%" fill="white"/><circle cx="0" cy="0" r="0" fill="black"/></mask></defs><rect width="100%" height="100%" fill="#181818" mask="url(#poster-entrance-mask)"/></svg>
     <div className="poster-moving-identity" ref={moving} style={{width:POSTER_IDENTITY.width,height:POSTER_IDENTITY.height}} aria-hidden="true"><div className="poster-moving-drawing"><div className="poster-moving-letters"><LayeredWordmark showBulb={false}/></div><div className="poster-moving-bulb" style={{left:POSTER_IDENTITY.bulbLeft,top:POSTER_IDENTITY.bulbTop}}><Bulb/></div></div><img className="poster-assembled-mark" src={assembledMarkUrl} alt="" width="660" height="340" decoding="async"/></div>
     <main>
@@ -284,7 +287,7 @@ export default function PosterStudy({ pageView = false }: { pageView?: boolean }
       </div><section className="poster-wheel" aria-labelledby="poster-about-heading"><PossibilityContent headingId="poster-about-heading"/></section></div></section>
       <section className="poster-frame poster-experience" id="poster-program" aria-label="Program and projects">
         <div className="poster-days-frame" id="poster-days"><div className="poster-surface poster-days-surface" data-motion-surface="days"><div className="poster-day-grid">{days.map(day=><section className={`poster-day-scene poster-day-scene-${day.day}`} key={day.day} aria-labelledby={`day-${day.day}-title`}><div className="poster-day-surface">{day.day==='01'&&<svg className="poster-day-crest" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 100Q50 -100 100 100Z"/></svg>}<span className="poster-day-graphic" aria-hidden="true">{day.day}</span><div className="poster-day"><time dateTime={`2026-12-${19+Number(day.day)}`}>DAY {Number(day.day)} / {day.date}</time><h2 id={`day-${day.day}-title`}>{day.title.map((line,index)=><span className={index?'poster-day-line-indent':undefined} key={line}>{index?' ':''}{line}</span>)}</h2><p>{day.text}</p></div></div></section>)}
-      <div className="gallery-type-track" id="poster-gallery-entry" aria-hidden="true"><div className="gallery-type-stage"><div className="gallery-type-field">{Array.from({length:GALLERY_TYPE_ROWS},(_,i)=><div className="gallery-type-row" key={i}>{[0,1,2,3,4].map(copy=><span key={copy}>MADE AT YIC.</span>)}</div>)}</div></div></div>
+      <div className="gallery-type-track" id="poster-gallery-entry" aria-hidden="true"><div className="mobile-type-stack">{[0,1,2,3,4].map(i=><span key={i}>MADE AT YIC.</span>)}</div><div className="gallery-type-stage"><div className="gallery-type-field">{Array.from({length:GALLERY_TYPE_ROWS},(_,i)=><div className="gallery-type-row" key={i}>{[0,1,2,3,4].map(copy=><span key={copy}>MADE AT YIC.</span>)}</div>)}</div></div></div>
       <section className="poster-frame gallery-grid-section" id="poster-gallery" aria-labelledby="poster-gallery-heading">
         <div className="gallery-arrival-surface"><header className="gallery-grid-heading"><h2 id="poster-gallery-heading">Made at YIC.</h2></header>
         <ul className="gallery-grid">{projects.map(project=><li className={`poster-project poster-project-${project.id} gallery-card`} id={`project-${project.id}`} key={project.id}>
@@ -293,7 +296,7 @@ export default function PosterStudy({ pageView = false }: { pageView?: boolean }
         </li>)}</ul></div>
       </section>
         </div></div></div>
-        <footer className="poster-footer" id="poster-closing"><div className="poster-footer-copy"><details className="poster-event-details" id="poster-info"><summary aria-label="See you in December. Event details"><span>See you in December.</span><span className="poster-info-toggle" aria-hidden="true">+</span></summary><div className="poster-event-info"><p><strong>Youth Innovation Challenge</strong><br/>For Ismaili high school students.</p><p><time dateTime="2026-12-20">December 20–23, 2026</time><br/>San Jose, California</p></div></details><div className="poster-footer-utilities"><a href="/team" id="poster-submissions">Participant access</a><a href="/advisor" id="poster-advisors">Advisor access</a><a href="/judge" id="poster-judges">Judge workspace</a><button className="poster-replay" onClick={()=>posterReplay.current()}>Start again <Arrow/></button></div></div><div className="partner-marks" aria-label="Partner organizations"><span className="partner-mark partner-akysb"><img src="./partner-marks.png" alt="Aga Khan Youth and Sports Board USA" width="1728" height="2304" loading="lazy"/></span><span className="partner-mark partner-civic"><img src="./partner-marks.png" alt="Ismaili CIVIC" width="1728" height="2304" loading="lazy"/></span></div></footer>
+        <footer className="poster-footer" id="poster-closing"><div className="poster-footer-copy"><details className="poster-event-details" id="poster-info"><summary aria-label="See you in December. Event details"><span>See you in December.</span><span className="poster-info-toggle" aria-hidden="true">+</span></summary><div className="poster-event-info"><p><strong>Youth Innovation Challenge</strong><br/>For Ismaili high school students.</p><p><time dateTime="2026-12-20">December 20–23, 2026</time><br/>San Jose, California</p></div></details><div className="poster-footer-utilities"><a href="/workspaces">My workspace <Arrow/></a><button className="poster-replay" onClick={()=>posterReplay.current()}>Start again <Arrow/></button></div></div><div className="partner-marks" aria-label="Partner organizations"><span className="partner-mark partner-akysb"><img src="./partner-marks.png" alt="Aga Khan Youth and Sports Board USA" width="1728" height="2304" loading="lazy"/></span><span className="partner-mark partner-civic"><img src="./partner-marks.png" alt="Ismaili CIVIC" width="1728" height="2304" loading="lazy"/></span></div></footer>
       </section>
     </main>
 

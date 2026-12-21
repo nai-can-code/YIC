@@ -278,12 +278,31 @@ test("approved landing loads and access links are real routes", async ({
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "What happens when we bring our ideas together?",
   );
-  await expect(
-    page.getByRole("link", { name: "Advisor access" }),
-  ).toHaveAttribute("href", "/advisor");
-  await expect(
-    page.getByRole("link", { name: "Judge workspace" }),
-  ).toHaveAttribute("href", "/judge");
+  const links = page.getByRole("link", { name: "My workspace" });
+  await expect(links).toHaveCount(2);
+  for (const link of await links.all()) await expect(link).toHaveAttribute("href", "/workspaces");
+});
+test("My workspace opens a single role directly", async ({page}) => {
+  await connect(page, "advisor");
+  await page.goto("/workspaces");
+  await expect(page).toHaveURL(/\/advisor$/);
+});
+test("My workspace remembers a choice and still allows switching", async ({page}) => {
+  const {data} = await connect(page, "organizer");
+  data.roster.find(r => r.email === "organizer@example.com")!.roles.push("judge");
+  await page.goto("/workspaces");
+  await page.getByRole("link", {name:"Judging"}).click();
+  await expect(page).toHaveURL(/\/judge$/);
+  await page.goto("/workspaces");
+  await expect(page).toHaveURL(/\/judge$/);
+  await page.getByRole("link", {name:"Switch workspace"}).click();
+  await expect(page.getByRole("link", {name:"Organizer workspace"})).toBeVisible();
+});
+test("My workspace lets an unassigned student request a team explicitly", async ({page}) => {
+  const {calls} = await connect(page, "new");
+  await page.goto("/workspaces");
+  await page.getByRole("link", {name:"Request a team"}).click();
+  await expect.poll(() => calls.some(c => c.name === "request_team")).toBe(true);
 });
 test("Google sign-in preserves a direct destination", async ({ page }) => {
   await page.goto("/judge/projects/example");

@@ -53,7 +53,7 @@ test('all six materials and access links remain intact and keyboard reachable',a
  }
  await links.first().focus();
  for(let i=1;i<6;i++){await page.keyboard.press('Tab');await expect(links.nth(i)).toBeFocused();}
- for(const [name,path] of [['Participant access','/team'],['Advisor access','/advisor'],['Judge workspace','/judge']])await expect(page.locator('.poster-footer').getByRole('link',{name,exact:true})).toHaveAttribute('href',path);
+ await expect(page.locator('.poster-footer').getByRole('link',{name:'My workspace'})).toHaveAttribute('href','/workspaces');
 });
 test('reduced motion keeps the same gallery and replay still returns home',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'});await arrive(page);
@@ -66,7 +66,7 @@ test('reduced motion keeps the same gallery and replay still returns home',async
 });
 
 test('the repeated type scene turns and sweeps while all four days stay consistent',async({page})=>{
- for(const [width,height] of [[1440,900],[768,1024],[390,844],[320,640]]){
+ for(const [width,height] of [[1440,900],[768,1024]]){
   await page.setViewportSize({width,height});await arrive(page);
   const t=await page.locator('.gallery-type-track').evaluate(e=>e.getBoundingClientRect().top+scrollY),header=width<=700?72:84;
   const travel=await page.locator('.poster-study').evaluate(e=>parseFloat((e as HTMLElement).style.getPropertyValue('--type-scroll-travel'))),documentHeight=await page.evaluate(()=>document.documentElement.scrollHeight);
@@ -184,4 +184,25 @@ test('the review entry opens at the start of the type scene',async({page})=>{
  await page.setViewportSize({width:1440,height:900});await page.goto('/?view=page#poster-gallery-entry');
  await expect.poll(()=>page.locator('.gallery-type-track').evaluate(e=>Number((e as HTMLElement).dataset.typeProgress))).toBeLessThan(.01);
  await expect(page.locator('.gallery-type-stage')).toHaveCSS('visibility','visible');
+});
+
+test('phones scroll vertically through themes and the repeated gallery title',async({page})=>{
+ for(const [width,height] of [[320,640],[390,844],[700,900]]){
+  await page.setViewportSize({width,height});await arrive(page);
+  await expect(page.locator('.possibility-orbit')).toBeHidden();
+  await expect(page.locator('.gallery-type-stage')).toBeHidden();
+  await expect(page.locator('.possibility-accessible-list li')).toHaveCount(6);
+  await expect(page.locator('.mobile-type-stack span')).toHaveCount(5);
+  for(const selector of ['.poster-wheel','.mobile-type-stack']){
+   const section=page.locator(selector);
+   await section.evaluate(e=>scrollBy(0,e.getBoundingClientRect().top-72));
+   await expect(section).toBeInViewport();
+   const before=(await section.boundingBox())!;
+   await page.mouse.wheel(0,140);
+   await expect.poll(async()=> (await section.boundingBox())!.y).toBeLessThan(before.y-100);
+   expect((await section.boundingBox())!.x).toBe(before.x);
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+  expect(await page.locator('.gallery-type-track').evaluate(e=>Math.abs(e.getBoundingClientRect().bottom-document.querySelector('#poster-gallery')!.getBoundingClientRect().top))).toBeLessThan(2);
+ }
 });

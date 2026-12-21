@@ -269,6 +269,9 @@ export function Login() {
               <span aria-hidden="true">↗</span>
             </button>
           )}
+          {session && !error && destination === "/workspaces" && (
+            <Link className="primary" to="/team">Request a team</Link>
+          )}
           <Link to="/?view=page">Back to YIC</Link>
         </div>
         {import.meta.env.DEV && (

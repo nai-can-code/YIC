@@ -23,6 +23,9 @@ test('cached type remains visible, reversible and recovers if its graphics conte
  // Only the wheel needs DOM timelines while the type texture is active.
  expect(await page.evaluate(()=>document.getAnimations().filter(a=>a.id.startsWith('yic-scroll-type')).length)).toBe(0);
  await page.setViewportSize({width:390,height:844});await painted(page);
+ await expect(page.locator('.gallery-type-canvas')).toHaveCount(0);
+ await expect(page.locator('.mobile-type-stack')).toBeVisible();
+ await page.setViewportSize({width:1280,height:800});await painted(page);
  await expect(page.locator('.gallery-type-stage')).toHaveAttribute('data-type-renderer','webgl');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
  await page.locator('.gallery-type-canvas').evaluate(e=>e.dispatchEvent(new Event('webglcontextlost',{cancelable:true})));

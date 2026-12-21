@@ -8,7 +8,7 @@ async function ready(page:Page){
 }
 
 test('type row travel keeps its pace while the composition turns',async({page})=>{
- for(const [width,height] of [[1440,900],[768,1024],[390,844],[320,640]]){
+ for(const [width,height] of [[1440,900],[768,1024]]){
   await page.setViewportSize({width,height});await ready(page);
   const top=await page.locator('.gallery-type-track').evaluate(e=>e.getBoundingClientRect().top+scrollY),header=width<=700?72:84;
   const travel=await page.locator('.poster-study').evaluate(e=>parseFloat((e as HTMLElement).style.getPropertyValue('--type-scroll-travel'))),span=PAGE_RHYTHM.typeSweepEnd-PAGE_RHYTHM.typeSweepStart;
@@ -106,7 +106,7 @@ test('portrait proportions, event context and footer access stay usable',async({
 });
 
 
-for(const [width,height] of [[1440,900],[390,844]])test(`a normal scroll gesture lands inside the type turn at ${width}px`,async({page})=>{
+for(const [width,height] of [[1440,900]])test(`a normal scroll gesture lands inside the type turn at ${width}px`,async({page})=>{
  await page.setViewportSize({width,height});await ready(page);
  const start=await page.locator('.gallery-type-track').evaluate(e=>e.getBoundingClientRect().top+scrollY-(innerWidth<=700?72:84));
  await page.evaluate(y=>scrollTo({top:y,behavior:'instant'}),start);await painted(page);
@@ -121,7 +121,7 @@ for(const [width,height] of [[1440,900],[390,844]])test(`a normal scroll gesture
 
 
 test('the lettering starts turning while it is still entering the viewport',async({page})=>{
- for(const [width,height] of [[1440,900],[820,1180],[390,844]]){
+ for(const [width,height] of [[1440,900],[820,1180]]){
   await page.setViewportSize({width,height});await ready(page);
   const top=await page.locator('.gallery-type-track').evaluate(e=>e.getBoundingClientRect().top+scrollY);
   const header=width<=700?72:84;
