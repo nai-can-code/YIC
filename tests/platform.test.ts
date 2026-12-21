@@ -18,10 +18,9 @@ const people = [
   ["other", "student"],
   ["advisor", "advisor"],
   ["advisor2", "advisor"],
+  ["advisor3", "advisor"],
   ["judge", "judge"],
   ["judge2", "judge"],
-  ["judge3", "judge"],
-  ["judge4", "judge"],
 ];
 const ids = Object.fromEntries(
   people.map(([name], i) => [
@@ -247,8 +246,8 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
       T1,
       1,
       4,
-      "Corrected after reassignment",
-      1,
+      "Independent after reassignment",
+      0,
     ]);
     await login("org");
     for (let cp = 2; cp <= 5; cp++)
@@ -262,8 +261,25 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
         "advisor@example.com",
         "paper",
       ]);
+    for (const name of ["advisor","advisor2","advisor3"]) {
+      const email = name+"@example.com";
+      await call("organizer_action",[E,"grader",{email,enabled:true}]);
+      for (let cp=1;cp<=5;cp++) {
+        if (name==="advisor" || (name==="advisor2" && cp===1)) continue;
+        await call("save_checkpoint",[E,T1,cp,4,"Independent score",0,email,"paper"]);
+      }
+    }
+    const partial=(await call("organizer_results",[E]))[0];
+    assert.equal(partial.workshops["1"].average,"3");
+    assert.equal(partial.progress,"19");
+    await call("save_checkpoint",[E,T1,1,3,"Adjustment",1,"advisor@example.com","paper"]);
+    const adjusted=(await call("organizer_results",[E]))[0];
+    assert.equal(adjusted.workshops["1"].average,"3.6666666666666667");
+    assert.equal(adjusted.progress_sum,59);
+    assert.equal(adjusted.progress,"19.6666666666666667");
+    await call("save_checkpoint",[E,T1,1,4,"Final adjustment",2,"advisor@example.com","paper"]);
     const progressOnly = await call("organizer_results", [E]);
-    assert.equal(progressOnly[0].progress, 20);
+    assert.equal(progressOnly[0].progress, "20");
     assert.equal(progressOnly[0].pitch, null);
     assert.equal(progressOnly[0].overall_rank, null);
     await call("organizer_action", [
@@ -271,13 +287,7 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
       "settings",
       { judging_open: true },
     ]);
-    const panel = ["judge","judge2","judge3"].map(n => n+"@example.com");
-    const alternate = [...panel.slice(0,2),"judge4@example.com"];
-    await assert.rejects(call("set_pitch_panel",[E,[panel[0],panel[0],panel[1]],[]]),/three different/);
-    await assert.rejects(call("set_pitch_panel",[E,[panel[0],panel[1],"student@example.com"],[]]),/three different/);
-    await call("set_pitch_panel",[E,panel,[]]);
     await login("judge");
-    await assert.rejects(call("set_pitch_panel",[E,alternate,panel]),/Organizer required/);
     await assert.rejects(
       call("save_review", [E, T1, 0, perfect, {}, "", "", true]),
       /evidence/,
@@ -314,7 +324,7 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
     ]);
     await login("org");
     let results = await call("organizer_results", [E]);
-    assert.equal(results[0].pitch, null);
+    assert.equal(results[0].pitch, 20);
     assert.equal(results[0].complete, false);
     assert.equal(results[0].overall_rank, null);
     await login("judge2");
@@ -328,24 +338,10 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
       "Other feedback",
       true,
     ]);
-    await login("judge4");
-    await call("save_review",[E,T1,0,{...perfect,impact:3},evidence,"","",true]);
     await login("org");
     results = await call("organizer_results", [E]);
-    assert.equal(results[0].review_count,2);
-    assert.equal(results[0].pitch,null);
-    await login("judge3");
-    await call("save_review",[E,T1,0,perfect,evidence,"","",true]);
-    await login("org");
-    await call("set_pitch_panel",[E,alternate,panel]);
-    assert.equal((await call("organizer_results",[E]))[0].pitch,"19");
-    await assert.rejects(call("set_pitch_panel",[E,panel,panel]),/Panel changed/);
-    await call("set_pitch_panel",[E,panel,alternate]);
-    results = await call("organizer_results", [E]);
-    assert.equal(results[0].pitch_sum,58);
-    assert.equal(results[0].pitch,"19.3333333333333333");
-    assert.equal(results[0].criteria.impact,"3.3333333333333333");
-    assert.equal(results[0].total,"39.3333333333333333");
+    assert.equal(results[0].pitch, 19);
+    assert.equal(results[0].total, "39");
     assert.equal(results[0].complete, true);
     assert.equal(results[0].overall_rank, 1);
     await login("student");
@@ -370,7 +366,7 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
     await login("student");
     assert.equal(
       (await db.query("select * from review_feedback")).rows.length,
-      4,
+      2,
     );
     assert.equal(
       (await db.query("select * from judge_reviews")).rows.length,
@@ -439,7 +435,7 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
     assert.equal(
       (await db.query("select count(*)::int n from checkpoint_assessments"))
         .rows[0].n,
-      5,
+      15,
     );
     const bad = await call("import_scores", [
       E,
@@ -481,8 +477,7 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
     ]);
     results = await call("organizer_results", [E]);
     assert.equal(results[0].complete, false);
-    assert.equal(results[0].stale_reviews, 3);
-    assert.equal(results[0].pitch,null);
+    assert.equal(results[0].stale_reviews, 2);
     // Immutable private PDFs: only their team can upload and only submitted PDFs reach judges.
     await login("student");
     await assert.rejects(call("prepare_artifact",[E,T1,"too-big.zip",52428801]),/50 MB/);
@@ -789,7 +784,8 @@ test("organizers grant and revoke all 45 checkpoints without exposing scores to 
   assert.equal(w.assignments.length,45);
   await save(0);
   await login("advisor2");
-  assert.equal((await workspace("advisor")).assessments.length,1);
+  assert.equal((await workspace("advisor")).assessments.length,0);
+  await save(0);
   await assert.rejects(save(0),/score changed/);
   await save(1);
   await login("student");

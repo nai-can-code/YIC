@@ -13,41 +13,28 @@ export default function OrganizerOverview({
     roster,
     submissions,
     assessments,
-    results,
-    assignments,
+    reviews,
+
     checkpoints,
   } = data;
   const students = roster.filter(
     (person) => person.active && person.roles.includes("student"),
   );
   const judges = roster.filter(
-    (person) => person.pitch_judge,
+    (person) => person.active && person.roles.includes("judge"),
   );
   const submitted = new Set(submissions.map((s) => s.team_id)).size;
-  const completed = results.reduce((sum, r) => sum + r.review_count, 0);
-  const expectedReviews = submitted * 3;
-  const needsAdvisor = roster.some(
-    (r) => r.active && r.roles.includes("advisor") && r.checkpoint_grader,
-  )
-    ? []
-    : teams.filter((team) =>
-        checkpoints.some(
-          (cp) =>
-            !assignments.some(
-              (a) =>
-                a.team_id === team.id &&
-                a.checkpoint === cp.number &&
-                a.advisor_email,
-            ),
-        ),
-      );
+  const completed = reviews.filter((r) => r.status === "complete").length;
+  const expectedReviews = submitted * judges.length;
+  const graders = roster.filter(r => r.active && r.checkpoint_grader);
+  const counting = assessments.filter(a => graders.some(g => g.email === a.scorer_email));
   const unassignedStudents = students.filter(
     (person) => !data.memberships.some((m) => m.email === person.email),
   );
   const ready = [
     {
       label: "Checkpoint graders assigned",
-      done: teams.length > 0 && !needsAdvisor.length,
+      done: teams.length > 0 && graders.length === 3,
     },
   ];
   const task = !teams.length
@@ -64,10 +51,10 @@ export default function OrganizerOverview({
             title: `${teams.length - submitted} ${teams.length - submitted === 1 ? "project still" : "projects still"} to come.`,
             action: "Submissions",
           }
-        : needsAdvisor.length
+        : graders.length !== 3
           ? {
               area: "Graders",
-              title: `${needsAdvisor.length} ${needsAdvisor.length === 1 ? "team needs" : "teams need"} advisors.`,
+              title: "Choose three checkpoint graders.",
               action: "Graders",
             }
           : ready.some((check) => !check.done)
@@ -76,14 +63,12 @@ export default function OrganizerOverview({
                 title: "Finish event setup.",
                 action: "Settings",
               }
-            : assessments.length < teams.length * checkpoints.length
+            : counting.length < teams.length * checkpoints.length * 3
               ? {
                   area: "Checkpoints",
-                  title: `${teams.length * checkpoints.length - assessments.length} results to record.`,
+                  title: `${teams.length * checkpoints.length * 3 - counting.length} results to record.`,
                   action: "Paper scores & imports",
                 }
-              : judges.length !== 3
-                ? { area: "Judging", title: "Choose three pitch judges.", action: "Results" }
               : completed < expectedReviews
                 ? {
                     area: "Judging",
@@ -116,15 +101,15 @@ export default function OrganizerOverview({
           <span className="admin-task-area">{task.area}</span>
           <h2>{task.title}</h2>
           <button onClick={() => onNavigate(task.action)}>
-            {task.action} <span aria-hidden="true">↗</span>
+            {task.action === "Graders" ? "Choose graders" : task.action} <span aria-hidden="true">↗</span>
           </button>
         </section>
       </div>
       <div className="admin-scoring-strip">
         <div>
           <strong>
-            {assessments.length}
-            <span> / {teams.length * checkpoints.length}</span>
+            {counting.length}
+            <span> / {teams.length * checkpoints.length * 3}</span>
           </strong>
           <span>Checkpoint scores</span>
         </div>
@@ -172,16 +157,18 @@ export default function OrganizerOverview({
                     </span>
                   </th>
                   <td>
-                    {assessments.filter((a) => a.team_id === team.id).length} /{" "}
-                    {checkpoints.length}
+                    {counting.filter((a) => a.team_id === team.id).length} /{" "}
+                    {checkpoints.length * 3}
                   </td>
                   <td>
                     {
-                      results.find(r => r.team_id === team.id)?.review_count ?? 0
+                      reviews.filter(
+                        (r) => r.team_id === team.id && r.status === "complete",
+                      ).length
                     }{" "}
                     /{" "}
                     {submissions.some((s) => s.team_id === team.id)
-                      ? 3
+                      ? judges.length
                       : 0}
                   </td>
                 </tr>

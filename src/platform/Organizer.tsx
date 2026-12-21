@@ -524,15 +524,16 @@ function TeamsRoster({
 }
 function Graders({ data, reload }: { data: Workspace; reload: () => void }) {
   const a = useAction(data, reload);
+  const count = data.roster.filter(r => r.checkpoint_grader).length;
   return (
     <section>
       <p>
-        Selected advisors can score all {data.teams.length} teams across all
-        five workshops. Each team has one shared score per workshop.
+        Choose three advisors to score all {data.teams.length} teams independently.
+        Each workshop average uses only their three scores. Changing graders recalculates results.
       </p>
       {data.roster.some((r) => r.checkpoint_grader !== undefined) ? (
         <fieldset className="grader-list" disabled={a.busy}>
-          <legend>All-team access</legend>
+          <legend>Checkpoint graders · {count}/3</legend>
           {data.roster
             .filter((r) => r.active && r.roles.includes("advisor"))
             .map((r) => (
@@ -540,6 +541,7 @@ function Graders({ data, reload }: { data: Workspace; reload: () => void }) {
                 <input
                   type="checkbox"
                   checked={!!r.checkpoint_grader}
+                  disabled={count >= 3 && !r.checkpoint_grader}
                   onChange={(e) =>
                     void a.run("grader", {
                       email: r.email,
@@ -1072,63 +1074,11 @@ function Settings({ data, reload }: { data: Workspace; reload: () => void }) {
     </section>
   );
 }
-function PitchPanel({ data, current, reload }: {
-  data: Workspace;
-  current: string[];
-  reload: () => void;
-}) {
-  const judges = data.roster.filter(r => r.active && r.roles.includes("judge"));
-  const [selected, setSelected] = useState(current);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const changed = selected.some(email => !current.includes(email));
-  async function save() {
-    setBusy(true);
-    setError("");
-    try {
-      await rpc("set_pitch_panel", {
-        p_event: data.event.id,
-        p_emails: selected,
-        p_previous: current,
-      });
-      await reload();
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <details className="admin-disclosure">
-      <summary>Pitch judges · {current.length}/3</summary>
-      <p>{judges.length < 3
-        ? "Add at least three judges in Teams & roster."
-        : "Only these three judges count toward every team’s average. Changing the panel recalculates results."}</p>
-      {judges.map(({ email, name }) => (
-        <label key={email} className="check">
-          <input type="checkbox" checked={selected.includes(email)}
-            disabled={busy || (selected.length >= 3 && !selected.includes(email))}
-            onChange={e => setSelected(e.target.checked
-              ? [...selected, email]
-              : selected.filter(x => x !== email))} />
-          {name || email}{name && name !== email && <small>{email}</small>}
-        </label>
-      ))}
-      {error && <p role="alert">{error}</p>}
-      <div className="actions">
-        <button className="primary" disabled={busy || selected.length !== 3 || !changed} onClick={save}>
-          Save panel
-        </button>
-      </div>
-    </details>
-  );
-}
 function Results({ data, reload }: { data: Workspace; reload: () => void }) {
   const a = useAction(data, reload),
     [award, setAward] = useState("Best Overall"),
     [team, setTeam] = useState(""),
     [rationale, setRationale] = useState("");
-  const panel = data.roster.filter(r => r.pitch_judge).map(r => r.email);
   const allComplete =
     data.results.length > 0 && data.results.every((r) => r.complete);
   return (
@@ -1137,13 +1087,17 @@ function Results({ data, reload }: { data: Workspace; reload: () => void }) {
         {allComplete ? "All results complete." : "Results are provisional."}{" "}
         {data.event.scoring_locked ? "Scoring is locked." : "Scoring is open."}
       </p>
-      <PitchPanel key={JSON.stringify(panel)} data={data} current={panel} reload={reload} />
       <ExportMenu>
         <button
           onClick={() =>
             downloadCSV(
               "yic-totals.csv",
-              data.results.map((r) => ({ ...r })),
+              data.results.map(({ workshops, ...r }) => ({
+                ...r,
+                ...Object.fromEntries(data.checkpoints.map(cp => [
+                  "workshop_" + cp.number, workshops?.[cp.number]?.average ?? "",
+                ])),
+              })),
             )
           }
         >
@@ -1153,7 +1107,7 @@ function Results({ data, reload }: { data: Workspace; reload: () => void }) {
           onClick={() =>
             downloadCSV(
               "yic-checkpoints-private.csv",
-              data.assessments.map((a) => ({ ...a })),
+              data.assessments.map((a) => ({ ...a, counting_grader: data.roster.some(r => r.email === a.scorer_email && r.checkpoint_grader) })),
             )
           }
         >
@@ -1165,7 +1119,6 @@ function Results({ data, reload }: { data: Workspace; reload: () => void }) {
               "yic-reviews.csv",
               data.reviews.map(({ private_notes, ...r }) => ({
                 ...r,
-                panel_judge: panel.includes(r.judge_email),
                 feedback:
                   data.feedback.find((f) => f.review_id === r.id)?.body || "",
               })),
@@ -1215,7 +1168,13 @@ function Results({ data, reload }: { data: Workspace; reload: () => void }) {
                 </td>
                 <td>
                   {score(r.progress)}
-                  <small>{r.checkpoint_count}/5 checkpoints</small>
+                  <details>
+                    <summary>{r.checkpoint_count}/5 checkpoints</summary>
+                    {data.checkpoints.map(cp => {
+                      const w = r.workshops?.[cp.number];
+                      return <small key={cp.number}>Workshop {cp.number} · {w?.average ?? ((w?.count ?? 0) + "/3 scores")}</small>;
+                    })}
+                  </details>
                 </td>
                 <td>{score(r.total)}</td>
                 <td>

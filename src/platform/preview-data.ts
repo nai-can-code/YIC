@@ -222,7 +222,7 @@ export async function previewRpc(
           review_count: data.reviews.filter(
             (r) => r.team_id === team.id && r.status === "complete",
           ).length,
-          expected_judges: 3,
+          expected_judges: 1,
           complete: false,
           stale_reviews: 0,
           overall_rank: null,

@@ -184,20 +184,15 @@ export function CheckpointEditor({
   onSaving?: (saving: boolean) => void;
   onDirtyChange?: (dirty: boolean) => void;
 }) {
-  const old = data.assessments.find(
-    (a) => a.team_id === teamId && a.checkpoint === number,
+  const [scorer, setScorer] = useState("");
+  const lookup = (email: string) => data.assessments.find(
+    a => a.team_id === teamId && a.checkpoint === number && (!organizer || a.scorer_email === email)
   );
+  const old = lookup(scorer);
   const cp = workshops.find((w) => w.number === number);
   const [score, setScore] = useState<number | null>(old?.score ?? null),
     [note, setNote] = useState(old?.observation || ""),
     [version, setVersion] = useState(old?.version || 0),
-    [scorer, setScorer] = useState(
-      old?.scorer_email ||
-        data.assignments.find(
-          (a) => a.team_id === teamId && a.checkpoint === number,
-        )?.advisor_email ||
-        "",
-    ),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [message, setMessage] = useState("");
@@ -259,7 +254,18 @@ export function CheckpointEditor({
               <select
                 required
                 value={scorer}
-                onChange={(e) => setScorer(e.target.value)}
+                onChange={(e) => {
+                  if (dirty && !confirm("Discard changes and switch advisors?")) return;
+                  const email = e.target.value;
+                  const row = lookup(email);
+                  setScorer(email);
+                  setScore(row?.score ?? null);
+                  setNote(row?.observation ?? "");
+                  setVersion(row?.version ?? 0);
+                  setSavedCopy(JSON.stringify({score: row?.score ?? null, note: row?.observation ?? "", scorer: email}));
+                  setError("");
+                  setMessage("");
+                }}
               >
                 <option value="">Choose an advisor</option>
                 {data.roster
