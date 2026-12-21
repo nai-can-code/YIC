@@ -29,6 +29,7 @@ export interface Event {
 }
 export interface Roster {
   checkpoint_grader?: boolean;
+  pitch_judge?: boolean;
   id: string;
   event_id: string;
   email: string;
@@ -122,8 +123,9 @@ export interface Result {
   team_id: string;
   name: string;
   progress: number | null;
-  pitch: number | null;
-  total: number | null;
+  pitch_sum?: number | null;
+  pitch: string | null;
+  total: string | null;
   checkpoint_count: number;
   review_count: number;
   expected_judges: number;
@@ -131,7 +133,7 @@ export interface Result {
   stale_reviews: number;
   overall_rank: number | null;
   progress_rank: number | null;
-  criteria: Record<string, number> | null;
+  criteria: Record<string, string> | null;
 }
 export interface Workspace {
   event: Event;
@@ -167,10 +169,8 @@ export const date = (s: string | null) =>
         timeZone: "America/Los_Angeles",
       }).format(new Date(s)) + " Pacific"
     : "Not set";
-export const score = (n: number | null | undefined) =>
-  n == null
-    ? "—"
-    : Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
+export const score = (n: string | number | null | undefined) =>
+  n == null ? "—" : String(n);
 export function safeDestination(path: string | null) {
   return path &&
     /^\/(team|advisor|judge|organizer|workspaces)(\/[^?#\\]*)?$/.test(path)

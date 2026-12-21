@@ -13,7 +13,7 @@ export default function OrganizerOverview({
     roster,
     submissions,
     assessments,
-    reviews,
+    results,
     assignments,
     checkpoints,
   } = data;
@@ -21,11 +21,11 @@ export default function OrganizerOverview({
     (person) => person.active && person.roles.includes("student"),
   );
   const judges = roster.filter(
-    (person) => person.active && person.roles.includes("judge"),
+    (person) => person.pitch_judge,
   );
   const submitted = new Set(submissions.map((s) => s.team_id)).size;
-  const completed = reviews.filter((r) => r.status === "complete").length;
-  const expectedReviews = submitted * judges.length;
+  const completed = results.reduce((sum, r) => sum + r.review_count, 0);
+  const expectedReviews = submitted * 3;
   const needsAdvisor = roster.some(
     (r) => r.active && r.roles.includes("advisor") && r.checkpoint_grader,
   )
@@ -82,6 +82,8 @@ export default function OrganizerOverview({
                   title: `${teams.length * checkpoints.length - assessments.length} results to record.`,
                   action: "Paper scores & imports",
                 }
+              : judges.length !== 3
+                ? { area: "Judging", title: "Choose three pitch judges.", action: "Results" }
               : completed < expectedReviews
                 ? {
                     area: "Judging",
@@ -175,13 +177,11 @@ export default function OrganizerOverview({
                   </td>
                   <td>
                     {
-                      reviews.filter(
-                        (r) => r.team_id === team.id && r.status === "complete",
-                      ).length
+                      results.find(r => r.team_id === team.id)?.review_count ?? 0
                     }{" "}
                     /{" "}
                     {submissions.some((s) => s.team_id === team.id)
-                      ? judges.length
+                      ? 3
                       : 0}
                   </td>
                 </tr>

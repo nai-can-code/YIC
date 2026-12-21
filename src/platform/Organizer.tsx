@@ -1072,11 +1072,63 @@ function Settings({ data, reload }: { data: Workspace; reload: () => void }) {
     </section>
   );
 }
+function PitchPanel({ data, current, reload }: {
+  data: Workspace;
+  current: string[];
+  reload: () => void;
+}) {
+  const judges = data.roster.filter(r => r.active && r.roles.includes("judge"));
+  const [selected, setSelected] = useState(current);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const changed = selected.some(email => !current.includes(email));
+  async function save() {
+    setBusy(true);
+    setError("");
+    try {
+      await rpc("set_pitch_panel", {
+        p_event: data.event.id,
+        p_emails: selected,
+        p_previous: current,
+      });
+      await reload();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <details className="admin-disclosure">
+      <summary>Pitch judges · {current.length}/3</summary>
+      <p>{judges.length < 3
+        ? "Add at least three judges in Teams & roster."
+        : "Only these three judges count toward every team’s average. Changing the panel recalculates results."}</p>
+      {judges.map(({ email, name }) => (
+        <label key={email} className="check">
+          <input type="checkbox" checked={selected.includes(email)}
+            disabled={busy || (selected.length >= 3 && !selected.includes(email))}
+            onChange={e => setSelected(e.target.checked
+              ? [...selected, email]
+              : selected.filter(x => x !== email))} />
+          {name || email}{name && name !== email && <small>{email}</small>}
+        </label>
+      ))}
+      {error && <p role="alert">{error}</p>}
+      <div className="actions">
+        <button className="primary" disabled={busy || selected.length !== 3 || !changed} onClick={save}>
+          Save panel
+        </button>
+      </div>
+    </details>
+  );
+}
 function Results({ data, reload }: { data: Workspace; reload: () => void }) {
   const a = useAction(data, reload),
     [award, setAward] = useState("Best Overall"),
     [team, setTeam] = useState(""),
     [rationale, setRationale] = useState("");
+  const panel = data.roster.filter(r => r.pitch_judge).map(r => r.email);
   const allComplete =
     data.results.length > 0 && data.results.every((r) => r.complete);
   return (
@@ -1085,6 +1137,7 @@ function Results({ data, reload }: { data: Workspace; reload: () => void }) {
         {allComplete ? "All results complete." : "Results are provisional."}{" "}
         {data.event.scoring_locked ? "Scoring is locked." : "Scoring is open."}
       </p>
+      <PitchPanel key={JSON.stringify(panel)} data={data} current={panel} reload={reload} />
       <ExportMenu>
         <button
           onClick={() =>
@@ -1112,6 +1165,7 @@ function Results({ data, reload }: { data: Workspace; reload: () => void }) {
               "yic-reviews.csv",
               data.reviews.map(({ private_notes, ...r }) => ({
                 ...r,
+                panel_judge: panel.includes(r.judge_email),
                 feedback:
                   data.feedback.find((f) => f.review_id === r.id)?.body || "",
               })),

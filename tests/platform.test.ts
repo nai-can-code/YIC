@@ -20,6 +20,8 @@ const people = [
   ["advisor2", "advisor"],
   ["judge", "judge"],
   ["judge2", "judge"],
+  ["judge3", "judge"],
+  ["judge4", "judge"],
 ];
 const ids = Object.fromEntries(
   people.map(([name], i) => [
@@ -269,7 +271,13 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
       "settings",
       { judging_open: true },
     ]);
+    const panel = ["judge","judge2","judge3"].map(n => n+"@example.com");
+    const alternate = [...panel.slice(0,2),"judge4@example.com"];
+    await assert.rejects(call("set_pitch_panel",[E,[panel[0],panel[0],panel[1]],[]]),/three different/);
+    await assert.rejects(call("set_pitch_panel",[E,[panel[0],panel[1],"student@example.com"],[]]),/three different/);
+    await call("set_pitch_panel",[E,panel,[]]);
     await login("judge");
+    await assert.rejects(call("set_pitch_panel",[E,alternate,panel]),/Organizer required/);
     await assert.rejects(
       call("save_review", [E, T1, 0, perfect, {}, "", "", true]),
       /evidence/,
@@ -306,7 +314,7 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
     ]);
     await login("org");
     let results = await call("organizer_results", [E]);
-    assert.equal(results[0].pitch, 20);
+    assert.equal(results[0].pitch, null);
     assert.equal(results[0].complete, false);
     assert.equal(results[0].overall_rank, null);
     await login("judge2");
@@ -320,10 +328,24 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
       "Other feedback",
       true,
     ]);
+    await login("judge4");
+    await call("save_review",[E,T1,0,{...perfect,impact:3},evidence,"","",true]);
     await login("org");
     results = await call("organizer_results", [E]);
-    assert.equal(results[0].pitch, 19);
-    assert.equal(results[0].total, 39);
+    assert.equal(results[0].review_count,2);
+    assert.equal(results[0].pitch,null);
+    await login("judge3");
+    await call("save_review",[E,T1,0,perfect,evidence,"","",true]);
+    await login("org");
+    await call("set_pitch_panel",[E,alternate,panel]);
+    assert.equal((await call("organizer_results",[E]))[0].pitch,"19");
+    await assert.rejects(call("set_pitch_panel",[E,panel,panel]),/Panel changed/);
+    await call("set_pitch_panel",[E,panel,alternate]);
+    results = await call("organizer_results", [E]);
+    assert.equal(results[0].pitch_sum,58);
+    assert.equal(results[0].pitch,"19.3333333333333333");
+    assert.equal(results[0].criteria.impact,"3.3333333333333333");
+    assert.equal(results[0].total,"39.3333333333333333");
     assert.equal(results[0].complete, true);
     assert.equal(results[0].overall_rank, 1);
     await login("student");
@@ -348,7 +370,7 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
     await login("student");
     assert.equal(
       (await db.query("select * from review_feedback")).rows.length,
-      2,
+      4,
     );
     assert.equal(
       (await db.query("select * from judge_reviews")).rows.length,
@@ -384,7 +406,7 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
     ]);
     await login("org");
     const perfectResults = await call("organizer_results", [E]);
-    assert.equal(perfectResults[0].total, 40);
+    assert.equal(perfectResults[0].total, "40");
     // Imports exercise exactly the production write paths and roll preview changes back.
     await login("org");
     const rows = [
@@ -459,7 +481,8 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
     ]);
     results = await call("organizer_results", [E]);
     assert.equal(results[0].complete, false);
-    assert.equal(results[0].stale_reviews, 2);
+    assert.equal(results[0].stale_reviews, 3);
+    assert.equal(results[0].pitch,null);
     // Immutable private PDFs: only their team can upload and only submitted PDFs reach judges.
     await login("student");
     await assert.rejects(call("prepare_artifact",[E,T1,"too-big.zip",52428801]),/50 MB/);

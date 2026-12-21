@@ -733,3 +733,25 @@ test("nine team shortcuts retain the team across workshops", async ({
     ).toBe(true);
   }
 });
+
+test("organizer selects three pitch judges and sees unrounded results", async ({ page }) => {
+  const { data, calls } = await connect(page, "organizer");
+  for (const id of ["second", "third", "fourth"]) {
+    data.roster.push({ id, event_id: E, email: id + "@example.com", name: id, roles: ["judge"], active: true });
+  }
+  Object.assign(data.results[0], { pitch: "19.3333333333333333", expected_judges: 3 });
+  await page.goto("/organizer");
+  await page.getByRole("button", { name: "Results", exact: true }).click();
+  await expect(page.getByText("19.3333333333333333")).toBeVisible();
+  await page.getByText("Pitch judges · 0/3").click();
+  const save = page.getByRole("button", { name: "Save panel" });
+  for (const name of ["judge", "second", "third"]) {
+    await expect(save).toBeDisabled();
+    await page.getByRole("checkbox", { name: new RegExp(name + "@example.com") }).check();
+  }
+  await expect(page.getByRole("checkbox", { name: /fourth/ })).toBeDisabled();
+  await save.click();
+  await expect.poll(() => calls.find(c => c.name === "set_pitch_panel")?.body).toEqual({
+    p_event: E, p_previous: [], p_emails: ["judge@example.com","second@example.com","third@example.com"]
+  });
+});
