@@ -30,13 +30,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <Suspense
-          fallback={
-            <div role="status" style={{ padding: 32 }}>
-              Opening YIC…
-            </div>
-          }
-        >
+        <Suspense fallback={<div className="yic-loading" role="status" aria-label="Loading YIC" />}>
           <Routes>
             {Preview && (
               <Route path="/preview/:previewRole/*" element={<Preview />} />

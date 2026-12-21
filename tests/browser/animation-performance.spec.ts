@@ -95,3 +95,19 @@ test('the assembled artwork takes over only after the bulb morph',async({page})=
  await expect(page.locator('.poster-moving-drawing')).toHaveCSS('visibility','hidden');
  await expect(page.locator('.poster-assembled-mark')).toHaveCSS('visibility','visible');
 });
+
+test('the gold spark covers startup until the landing module is ready',async({page})=>{
+ let resume!:()=>void;
+ const gate=new Promise<void>(resolve=>{resume=resolve});
+ await page.route('**/PosterStudy.tsx*',async route=>{await gate;await route.continue()});
+ await page.goto('/',{waitUntil:'domcontentloaded'});
+ try {
+  const loader=page.getByRole('status',{name:'Loading YIC'});
+  await expect(loader).toHaveCSS('background-color','rgb(24, 24, 24)');
+  await expect(loader).toHaveCSS('position','fixed');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  expect(await loader.evaluate(el=>getComputedStyle(el,'::after').animationName)).toBe('none');
+ } finally {resume()}
+ await expect(page.locator('.poster-study')).toBeVisible();
+ await expect(page.locator('.yic-loading')).toHaveCount(0);
+});
