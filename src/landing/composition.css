@@ -63,3 +63,9 @@
   0%,22%,78%,100% {opacity:.14}
   46%,54% {opacity:1}
 }
+
+/* Draw one rule across the workspace label, gap and arrow. */
+.poster-study :is(.poster-nav-links,.poster-footer-utilities) a[href="/workspaces"]:is(:hover,:focus-visible) {
+  text-decoration:none;
+  background:linear-gradient(currentColor,currentColor) center calc(50% + .7em) / 100% 1px no-repeat;
+}
