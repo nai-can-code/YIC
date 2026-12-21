@@ -790,10 +790,18 @@ test("organizers grant and revoke all 45 checkpoints without exposing scores to 
   await save(1);
   await login("student");
   assert.deepEqual((await workspace("student")).assessments,[]);
+  assert.equal((await workspace("student")).checkpoint_view,null);
+  assert.deepEqual(value(await db.query("select private.checkpoint_view($1)",[E])),[]);
   assert.equal((await db.query("select * from checkpoint_assessments")).rows.length,0);
   await login("org"); await grant("advisor",false);
   await login("advisor");
   await assert.rejects(save(2),/not assigned/);
-  assert.equal((await workspace("advisor")).teams.length,0);
+  const viewer=await workspace("advisor");
+  assert.equal(viewer.teams.length,0);
+  assert.equal(viewer.checkpoint_view.length,9);
+  assert.deepEqual(viewer.checkpoint_view[8],{id:team,name:"Team 9",counts:{"5":1}});
+  assert.deepEqual(viewer.assessments,[]);
+  assert.deepEqual(viewer.assignments,[]);
+  assert.equal((await db.query("select * from checkpoint_assessments")).rows.length,0);
  } finally {await db.close();}
 });

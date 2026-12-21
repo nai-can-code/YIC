@@ -138,6 +138,7 @@ export interface Result {
 export interface Workspace {
   event: Event;
   teams: Team[];
+  checkpoint_view?: {id: string; name: string; counts: Record<number, number>}[] | null;
   memberships: { email: string; team_id: string }[];
   projects: Project[];
   submissions: Submission[];

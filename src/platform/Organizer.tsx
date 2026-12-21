@@ -528,8 +528,8 @@ function Graders({ data, reload }: { data: Workspace; reload: () => void }) {
   return (
     <section>
       <p>
-        Choose three advisors to score all {data.teams.length} teams independently.
-        Each workshop average uses only their three scores. Changing graders recalculates results.
+        All advisors can browse workshops and see grading progress for every team.
+        Choose three whose scores count toward each average.
       </p>
       {data.roster.some((r) => r.checkpoint_grader !== undefined) ? (
         <fieldset className="grader-list" disabled={a.busy}>
@@ -566,7 +566,7 @@ function Graders({ data, reload }: { data: Workspace; reload: () => void }) {
       <Notice error={a.error} message={a.message} />
       <details className="reference">
         <summary>Individual assignments</summary>
-        <p>These remain active when all-team access is turned off.</p>
+        <p>Individual assignments allow scoring on specific checkpoints. Only the three graders above count toward averages.</p>
         <div className="table-scroll">
           <table>
             <thead>

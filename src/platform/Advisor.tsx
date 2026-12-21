@@ -34,29 +34,28 @@ export default function Advisor() {
           )?.number ||
           data.assignments[0]?.checkpoint ||
           1;
-        const assignments = data.teams.flatMap((team) =>
-          data.assignments.filter(
-            (a) => a.team_id === team.id && a.checkpoint === number,
-          ),
-        );
+        const view = data.checkpoint_view;
+        const teams = view ?? data.teams;
+        const assigned = data.assignments.filter(a => a.checkpoint === number);
+        const assignments = view
+          ? view.map(t => ({ team_id: t.id }))
+          : data.teams.flatMap(t => assigned.filter(a => a.team_id === t.id));
         const scored = (id: string) =>
           data.assessments.some(
             (a) => a.checkpoint === number && a.team_id === id,
           );
         const chosen =
           assignments.find((a) => a.team_id === teamId) ||
-          assignments.find(
+          assigned.find(
             (a) =>
               !data.assessments.some(
                 (s) => s.team_id === a.team_id && s.checkpoint === number,
               ),
           ) ||
           assignments[0];
-        const savedCount = assignments.filter((a) =>
-          data.assessments.some(
-            (s) => s.team_id === a.team_id && s.checkpoint === number,
-          ),
-        ).length;
+        const viewer = view?.find(t => t.id === chosen?.team_id);
+        const readOnly = viewer && !assigned.some(a => a.team_id === viewer.id);
+        const savedCount = assigned.filter(a => scored(a.team_id)).length;
         return (
           <div className="focused-workspace advisor-composition">
             <header className="workspace-heading">
@@ -66,7 +65,7 @@ export default function Advisor() {
               </p>
               <h1>
                 {chosen
-                  ? data.teams.find((t) => t.id === chosen.team_id)?.name
+                  ? teams.find((t) => t.id === chosen.team_id)?.name
                   : "Your assignments"}
                 .
               </h1>
@@ -92,12 +91,14 @@ export default function Advisor() {
                   </select>
                 </label>
                 <span>
-                  {savedCount} of {assignments.length} teams scored
+                  {readOnly
+                    ? "View only · " + (viewer.counts[number] ?? 0) + " of 3 graders finished"
+                    : savedCount + " of " + assigned.length + " teams scored"}
                 </span>
               </div>
               <nav className="grading-teams" aria-label="Switch team">
                 {assignments.map((a) => {
-                  const name = data.teams.find((t) => t.id === a.team_id)!.name;
+                  const name = teams.find((t) => t.id === a.team_id)!.name;
                   const current = chosen?.team_id === a.team_id;
                   return (
                     <button
@@ -125,12 +126,14 @@ export default function Advisor() {
               </nav>
             </header>
             <Notice message={confirmation} />
-            {data.event.scoring_locked && (
+            {!readOnly && data.event.scoring_locked && (
               <p className="notice">
                 Scoring is locked. Saved assessments remain available.
               </p>
             )}
-            {chosen ? (
+            {readOnly ? (
+              <CheckpointGuide key={number} number={number} />
+            ) : chosen ? (
               <CheckpointEditor
                 key={`${chosen.team_id}:${number}`}
                 data={data}
@@ -141,7 +144,7 @@ export default function Advisor() {
                 onSaved={() => {
                   setDirty(false);
                   setConfirmation(
-                    `${data.teams.find((t) => t.id === chosen.team_id)?.name}: checkpoint saved.`,
+                    `${teams.find((t) => t.id === chosen.team_id)?.name}: checkpoint saved.`,
                   );
                   const index = assignments.findIndex(
                     (a) => a.team_id === chosen.team_id,
@@ -167,6 +170,25 @@ export default function Advisor() {
     </WorkspaceFrame>
   );
 }
+const levelNames = ["Attention", "Floor", "Goal", "Stretch"];
+
+function CheckpointGuide({ number }: { number: number }) {
+  const cp = workshops.find(w => w.number === number);
+  if (!cp) return null;
+  return (
+    <section className="editor checkpoint-editor">
+      <h2>Workshop {number} · {cp.title}</h2>
+      <p>{cp.deliverable}</p>
+      {cp.levels.map((description, i) => (
+        <details key={i} className="reference checkpoint-reference">
+          <summary>{i + 1} · {levelNames[i]}</summary>
+          <p>{description}</p>
+        </details>
+      ))}
+    </section>
+  );
+}
+
 export function CheckpointEditor({
   data,
   teamId,
@@ -294,7 +316,7 @@ export function CheckpointEditor({
                   />
                   <strong>
                     {n} {n === 1 ? "Point" : "Points"} ·{" "}
-                    {["Attention", "Floor", "Goal", "Stretch"][index]}
+                    {levelNames[index]}
                   </strong>
                   <span className="score-description">{description}</span>
                 </label>

@@ -733,3 +733,28 @@ test("nine team shortcuts retain the team across workshops", async ({
     ).toBe(true);
   }
 });
+
+test("view-only advisors browse nine teams and five workshop rubrics without grading", async ({ page }) => {
+  const { data, calls } = await connect(page, "advisor");
+  data.teams = [];
+  data.assignments = [];
+  data.checkpoints = Array.from({ length: 5 }, (_, i) => ({
+    number: i + 1, title: "Workshop", requirements: [],
+  }));
+  Object.assign(data, { checkpoint_view: Array.from({length: 9}, (_, i) => ({
+    id: "t" + i, name: "Team " + (i + 1), counts: i === 8 ? {5: 2} : {},
+  })) });
+  await page.goto("/advisor");
+  const nav = page.getByRole("navigation", { name: "Switch team" });
+  await expect(nav.getByRole("button")).toHaveCount(9);
+  await nav.getByRole("button", { name: "Team 9" }).click();
+  await page.getByRole("combobox", { name: "Workshop" }).selectOption("5");
+  await expect(page.getByRole("heading", {level: 1})).toHaveText("Team 9.");
+  await expect(page.getByText("View only · 2 of 3 graders finished")).toBeVisible();
+  await expect(page.getByText(/Deliverable:/)).toBeVisible();
+  await page.getByText("4 · Stretch").click();
+  await expect(page.locator("details[open] p")).toBeVisible();
+  await expect(page.getByRole("radio")).toHaveCount(0);
+  await expect(page.getByText("Save checkpoint")).toHaveCount(0);
+  expect(calls.some(c => c.name === "save_checkpoint")).toBe(false);
+});
