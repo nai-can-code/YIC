@@ -247,9 +247,9 @@
 }
 .portal .presentation-link-editor > label {
   width: 100%;
-  margin: 8px 0 18px;
+  margin: 8px 0 0;
 }
-.portal .presentation-link-editor input {
+.portal .presentation-stage .presentation-link-editor input[type=url] {
   color: #fbfaf7;
   background: transparent;
   border: 0;
@@ -795,14 +795,21 @@
   overflow-wrap: anywhere;
 }
 .project-zip > div { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.portal .project-zip label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.portal .project-zip label {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  min-width: 0;
+}
 .zip-picker { position: relative; padding: 10px 14px; border: 1px solid #96a69f; overflow: hidden; }
 .zip-picker:focus-within { outline: 2px solid #16332b; }
 .zip-picker input[type=file] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 
 .portal .presentation-link-editor .sharing-note {
-  margin: 10px 0 0;
-  max-width: 44ch;
+  margin: 10px 0 22px;
+  max-width: 100%;
   font-size: 14px;
   line-height: 1.4;
   color: #d1ded7;

@@ -206,7 +206,7 @@ export default function PresentationStage({
             />
           </label>
           <p id="presentation-sharing" className="sharing-note">
-            Give judges view access. Test the link in a private window before submitting.
+            Give judges view access. Test the link in a private window.
           </p>
           {linkError && (
             <p role="alert" className="presentation-link-error">
