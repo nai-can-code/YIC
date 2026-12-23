@@ -156,19 +156,19 @@ export function ZipDownload({ id }: { id: string }) {
   );
 }
 export function MaterialLinks({ content }: { content: Content }) {
-  const [pdf, setPdf] = useState(""),
+  const [deckUrl, setDeckUrl] = useState(""),
     [error, setError] = useState(""),
     [revision, retry] = useState(0);
   useEffect(() => {
     let live = true,
       blobUrl = "";
-    setPdf("");
+    setDeckUrl("");
     setError("");
     if (content.artifact_id) {
       void (async () => {
         const url = await presentationDownload(content.artifact_id!);
         if (live) {
-          setPdf(url);
+          setDeckUrl(url);
           if (url.startsWith("blob:")) blobUrl = url;
         } else if (url.startsWith("blob:")) URL.revokeObjectURL(url);
       })().catch((e) => {
@@ -198,18 +198,18 @@ export function MaterialLinks({ content }: { content: Content }) {
         </a>
       )}
       {content.artifact_id &&
-        (pdf ? (
+        (deckUrl ? (
           <>
-            <a href={pdf} target="_blank" rel="noopener noreferrer">
-              Open presentation PDF ↗
+            <a href={deckUrl} download={deckUrl.startsWith("blob:") ? "presentation.pptx" : undefined} target="_blank" rel="noopener noreferrer">
+              Download presentation ↓
             </a>
             <button type="button" onClick={() => retry((v) => v + 1)}>
-              Refresh PDF link
+              Refresh download link
             </button>
           </>
         ) : (
           <span>
-            {error || "Preparing PDF link…"}{" "}
+            {error || "Preparing download link…"}{" "}
             {error && (
               <button type="button" onClick={() => retry((v) => v + 1)}>
                 Retry

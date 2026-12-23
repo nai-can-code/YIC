@@ -30,7 +30,7 @@ The landing page runs without backend credentials. Until Supabase and Google OAu
 
 | Workspace | Route | Purpose |
 | --- | --- | --- |
-| Team | `/team` | Shared project drafts, presentation links or PDFs, optional project ZIPs (50 MB), and versioned submissions. |
+| Team | `/team` | Shared project drafts, presentation links or PPTX files, optional project ZIPs (50 MB), and versioned submissions. |
 | Advisor | `/advisor` | Team shortcuts, workshop selection, scores and private observations. |
 | Judge | `/judge` | Submitted projects, rubric reviews, private notes and student-facing feedback. |
 | Organizer | `/organizer` | Rosters, teams, graders, event controls, score imports, results and exports. |

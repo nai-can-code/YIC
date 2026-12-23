@@ -75,8 +75,8 @@ export function TeamEditor({
     [zipFile, setZipFile] = useState({ id: "", name: "" }),
     [uploading, setUploading] = useState(false),
     [preview, setPreview] = useState(false),
-    [presentationMode, setPresentationMode] = useState<"link" | "pdf">(
-      initial?.content.artifact_id ? "pdf" : "link",
+    [presentationMode, setPresentationMode] = useState<"link" | "pptx">(
+      initial?.content.artifact_id ? "pptx" : "link",
     ),
     [attachmentName, setAttachmentName] = useState(""),
     [conflict, setConflict] = useState(false),
@@ -173,7 +173,7 @@ export function TeamEditor({
       return;
     }
     if (submit && !content.artifact_id && !content.presentation_url.trim()) {
-      setError("Add a presentation link or PDF.");
+      setError("Add a presentation link or PPTX.");
       return;
     }
     setBusy(true);
@@ -214,7 +214,7 @@ export function TeamEditor({
     try {
       const p = await latestProject(team.id);
       setContent(p.content);
-      setPresentationMode(p.content.artifact_id ? "pdf" : "link");
+      setPresentationMode(p.content.artifact_id ? "pptx" : "link");
       setAttachmentName("");
       setVersion(p.version);
       setMetadata(p);
@@ -253,20 +253,32 @@ export function TeamEditor({
     try {
       if (
         file.size > 20 * 1024 * 1024 ||
-        !file.name.toLowerCase().endsWith(".pdf")
+        !file.name.toLowerCase().endsWith(".pptx")
       )
-        throw new Error("Choose a PDF of at most 20 MB.");
-      const signature = await file.slice(0, 5).text();
-      if (signature !== "%PDF-") throw new Error("This file is not a PDF.");
+        throw new Error("Choose a PPTX of at most 20 MB.");
+      // Inspect the package directory without expanding slide media.
+      const { unzipSync } = await import("fflate");
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const entries = new Set<string>();
+      try {
+        unzipSync(bytes, { filter: entry => {
+          entries.add(entry.name);
+          return false;
+        }});
+      } catch {
+        entries.clear();
+      }
+      if (!entries.has("[Content_Types].xml") || !entries.has("ppt/presentation.xml"))
+        throw new Error("This file is not a PPTX.");
       const artifactId = await uploadPresentation(data.event.id, team.id, file);
       setAttachmentName(file.name);
-      setPresentationMode("pdf");
+      setPresentationMode("pptx");
       setContent((c) => ({
         ...c,
         artifact_id: artifactId,
         presentation_url: "",
       }));
-      setMessage("PDF uploaded. Save or submit to attach it to your project.");
+      setMessage("PPTX uploaded. Save or submit to attach it to your project.");
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -329,7 +341,7 @@ export function TeamEditor({
               onClick={() => {
                 setContent(recovery.content);
                 setPresentationMode(
-                  recovery.content.artifact_id ? "pdf" : "link",
+                  recovery.content.artifact_id ? "pptx" : "link",
                 );
                 setRecovery(null);
               }}
@@ -364,7 +376,7 @@ export function TeamEditor({
                 attachmentName ||
                 data.artifacts.find((a) => a.id === content.artifact_id)
                   ?.name ||
-                "Presentation.pdf"
+                "Presentation.pptx"
               }
               mode={presentationMode}
               onModeChange={setPresentationMode}
@@ -412,7 +424,7 @@ export function TeamEditor({
                   attachmentName ||
                   data.artifacts.find((a) => a.id === content.artifact_id)
                     ?.name ||
-                  "Presentation.pdf"
+                  "Presentation.pptx"
                 }
                 mode={presentationMode}
                 onModeChange={setPresentationMode}

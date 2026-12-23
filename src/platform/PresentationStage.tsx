@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { MaterialLinks } from "./shared";
 import { emptyContent, type Content } from "./types";
 
-function PresentationSheet({ kind }: { kind: "add" | "pdf" | "link" }) {
+function PresentationSheet({ kind }: { kind: "add" | "pptx" | "link" }) {
   return (
     <svg
       className="presentation-sheet-symbol"
@@ -27,11 +27,11 @@ function PresentationSheet({ kind }: { kind: "add" | "pdf" | "link" }) {
           fill="#16332b"
           textAnchor="middle"
           fontFamily="Bricolage,sans-serif"
-          fontSize="37"
+          fontSize="31"
           fontWeight="600"
           letterSpacing="-2"
         >
-          PDF
+          PPTX
         </text>
       )}
     </svg>
@@ -51,8 +51,8 @@ export default function PresentationStage({
 }: {
   content: Content;
   filename: string;
-  mode: "link" | "pdf";
-  onModeChange: (mode: "link" | "pdf") => void;
+  mode: "link" | "pptx";
+  onModeChange: (mode: "link" | "pptx") => void;
   onLinkChange: (url: string) => void;
   onUpload: (file: File | undefined) => void;
   onRemove: () => void;
@@ -70,7 +70,7 @@ export default function PresentationStage({
   useEffect(() => {
     if (content.artifact_id) setEditing(false);
   }, [content.artifact_id]);
-  const kind = content.artifact_id ? "pdf" : "link";
+  const kind = content.artifact_id ? "pptx" : "link";
   let host = "Presentation link",
     validLink = false;
   try {
@@ -79,7 +79,7 @@ export default function PresentationStage({
     validLink = url.protocol === "https:";
   } catch {}
   const attached = !editing && !!(content.artifact_id || validLink);
-  const choosePdf = () => {
+  const choosePptx = () => {
     fileInput.current?.click();
   };
   const editLink = () => {
@@ -140,8 +140,8 @@ export default function PresentationStage({
         className="sr-only"
         tabIndex={-1}
         type="file"
-        aria-label="Or upload a PDF · up to 20 MB"
-        accept="application/pdf,.pdf"
+        aria-label="Or upload a PPTX · up to 20 MB"
+        accept="application/vnd.openxmlformats-officedocument.presentationml.presentation,.pptx"
         disabled={disabled}
         onChange={(event) => {
           onUpload(event.target.files?.[0]);
@@ -158,7 +158,7 @@ export default function PresentationStage({
           <div className="presentation-symbol-wrap">
             <PresentationSheet kind={kind} />
           </div>
-          <h2>{kind === "pdf" ? filename : host}</h2>
+          <h2>{kind === "pptx" ? filename : host}</h2>
           <MaterialLinks
             content={{
               ...emptyContent,
@@ -188,6 +188,7 @@ export default function PresentationStage({
             <span className="sr-only">Presentation link</span>
             <input
               ref={linkInput}
+              aria-describedby="presentation-sharing"
               type="url"
               placeholder="https://"
               value={content.presentation_url}
@@ -204,6 +205,9 @@ export default function PresentationStage({
               }}
             />
           </label>
+          <p id="presentation-sharing" className="sharing-note">
+            Give judges view access. Test the link in a private window before submitting.
+          </p>
           {linkError && (
             <p role="alert" className="presentation-link-error">
               {linkError}
@@ -223,7 +227,7 @@ export default function PresentationStage({
           className="presentation-upload-target"
           type="button"
           disabled={disabled}
-          onClick={choosePdf}
+          onClick={choosePptx}
         >
           <PresentationSheet kind="add" />
           <h2>
@@ -232,7 +236,7 @@ export default function PresentationStage({
             presentation.
           </h2>
           <span className="presentation-upload-caption">
-            Choose a PDF or drop it here <span aria-hidden="true">↗</span>
+            Choose a PPTX or drop it here <span aria-hidden="true">↗</span>
           </span>
         </button>
       )}
@@ -241,8 +245,8 @@ export default function PresentationStage({
           {attached ? (
             <details className="presentation-change">
               <summary>Change presentation</summary>
-              <button type="button" disabled={disabled} onClick={choosePdf}>
-                Replace with a PDF
+              <button type="button" disabled={disabled} onClick={choosePptx}>
+                Replace with a PPTX
               </button>
               <button type="button" disabled={disabled} onClick={editLink}>
                 Use a link
@@ -265,14 +269,14 @@ export default function PresentationStage({
                 type="button"
                 className="presentation-mode-link"
                 disabled={disabled}
-                onClick={mode === "link" ? choosePdf : editLink}
+                onClick={mode === "link" ? choosePptx : editLink}
               >
                 {mode === "link"
-                  ? "Upload a PDF instead"
+                  ? "Upload a PPTX instead"
                   : "Use a link instead"}{" "}
                 <span aria-hidden="true">↗</span>
               </button>
-              {mode === "pdf" && <span>PDF · 20 MB max</span>}
+              {mode === "pptx" && <span>PPTX · 20 MB max</span>}
             </>
           )}
         </div>

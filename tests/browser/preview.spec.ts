@@ -1,6 +1,13 @@
+import { zipSync } from "fflate";
+const deck = zipSync({"[Content_Types].xml": new Uint8Array(), "ppt/presentation.xml": new Uint8Array()});
 import { test, expect } from "@playwright/test";
 
-test("local team preview saves drafts separately, attaches a PDF and submits a snapshot", async ({
+test.beforeEach(async ({page}) => {
+  // Keep the preview inside its sample submission window.
+  await page.clock.setFixedTime(new Date("2026-12-21T20:00:00Z"));
+});
+
+test("local team preview saves drafts separately, attaches a PPTX and submits a snapshot", async ({
   page,
 }) => {
   const external: string[] = [];
@@ -9,6 +16,7 @@ test("local team preview saves drafts separately, attaches a PDF and submits a s
   });
   await page.goto("http://127.0.0.1:5178/preview/team");
   await page.locator(".project-object").waitFor({ timeout: 45000 });
+  await expect(page.getByText(/Give judges view access/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Team Cedar" })).toBeVisible();
   await expect(
     page.getByLabel("Presentation link", { exact: true }),
@@ -35,12 +43,12 @@ test("local team preview saves drafts separately, attaches a PDF and submits a s
   await expect(page.locator("details .project-preview h2")).toHaveText(
     "Neighbourhood learning exchange",
   );
-  await page.getByLabel("Or upload a PDF", { exact: false }).setInputFiles({
-    name: "sample-deck.pdf",
-    mimeType: "application/pdf",
-    buffer: Buffer.from("%PDF-1.4\nSample local file\n%%EOF"),
+  await page.getByLabel("Or upload a PPTX", { exact: false }).setInputFiles({
+    name: "sample-deck.pptx",
+    mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    buffer: Buffer.from(deck),
   });
-  await expect(page.getByRole("status")).toContainText("PDF uploaded");
+  await expect(page.getByRole("status")).toContainText("PPTX uploaded");
   const input = page.getByLabel(/Project ZIP/);
   await input.setInputFiles({
     name: "fake.zip",
@@ -69,7 +77,7 @@ test("local team preview saves drafts separately, attaches a PDF and submits a s
     "Our saved sample",
   );
   await expect(
-    page.getByRole("link", { name: "Open presentation PDF" }).first(),
+    page.getByRole("link", { name: "Download presentation" }).first(),
   ).toHaveAttribute("href", /^blob:/);
   await expect(
     page.locator("details .project-preview").getByText(/Download ZIP/),
@@ -223,7 +231,7 @@ test("advisors retain unsaved observations when cancelling an assignment change"
   );
 });
 
-test("presentation surface attaches a link, replaces it with a dropped PDF and preserves project copy", async ({
+test("presentation surface attaches a link, replaces it with a dropped PPTX and preserves project copy", async ({
   page,
 }) => {
   test.setTimeout(90000);
@@ -251,21 +259,21 @@ test("presentation surface attaches a link, replaces it with a dropped PDF and p
   const title = await page
     .getByLabel("Project name", { exact: true })
     .inputValue();
-  const transfer = await page.evaluateHandle(() => {
+  const transfer = await page.evaluateHandle((bytes) => {
     const data = new DataTransfer();
     data.items.add(
-      new File(["%PDF-1.4\nLocal sample\n%%EOF"], "our-team-deck.pdf", {
-        type: "application/pdf",
+      new File([new Uint8Array(bytes)], "our-team-deck.pptx", {
+        type: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
       }),
     );
     return data;
-  });
+  }, Array.from(deck));
   await page
     .locator(".presentation-stage")
     .dispatchEvent("drop", { dataTransfer: transfer });
-  await expect(page.getByRole("status")).toContainText("PDF uploaded");
+  await expect(page.getByRole("status")).toContainText("PPTX uploaded");
   await expect(page.locator(".presentation-stage h2")).toHaveText(
-    "our-team-deck.pdf",
+    "our-team-deck.pptx",
   );
   await expect(page.getByLabel("Project name", { exact: true })).toHaveValue(
     title,
@@ -275,7 +283,7 @@ test("presentation surface attaches a link, replaces it with a dropped PDF and p
   await expect(page.getByRole("status")).toHaveText("Draft saved.");
   await page.reload();
   await expect(page.locator(".presentation-stage h2")).toHaveText(
-    "our-team-deck.pdf",
+    "our-team-deck.pptx",
   );
   await transfer.dispose();
 });
@@ -300,12 +308,16 @@ test("invalid presentation replacements keep the attached material and entered t
   await page
     .getByLabel("Project name", { exact: true })
     .fill("Keep my project title");
-  await page.getByLabel("Or upload a PDF", { exact: false }).setInputFiles({
-    name: "not-a-real.pdf",
-    mimeType: "application/pdf",
-    buffer: Buffer.from("not a PDF"),
+  await page.getByLabel("Or upload a PPTX", { exact: false }).setInputFiles({
+    name: "slides.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4"),
   });
-  await expect(page.getByRole("alert")).toHaveText("This file is not a PDF.");
+  await expect(page.getByRole("alert")).toHaveText("Choose a PPTX of at most 20 MB.");
+  await page.getByLabel("Or upload a PPTX", { exact: false }).setInputFiles({
+    name: "not-a-real.pptx",
+    mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    buffer: Buffer.from("not a PPTX"),
+  });
+  await expect(page.getByRole("alert")).toHaveText("This file is not a PPTX.");
   await expect(page.locator(".presentation-stage h2")).toHaveText(
     "example.com",
   );

@@ -388,7 +388,7 @@ export async function previewRpc(
   }
   throw new Error("This action is unavailable in local preview.");
 }
-// PDFs remain on this device; no sample material is sent to Supabase.
+// PPTX files remain on this device; no sample material is sent to Supabase.
 async function files() {
   return new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open("yic-preview-files", 1);
@@ -428,7 +428,7 @@ export async function previewDownload(id: string) {
         request.result
           ? resolve(URL.createObjectURL(request.result))
           : reject(
-              new Error("Local PDF not found. Reattach it from your device."),
+              new Error("Local presentation not found. Reattach it from your device."),
             );
       request.onerror = () => reject(request.error);
     });

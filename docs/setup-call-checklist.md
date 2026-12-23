@@ -34,10 +34,10 @@ Optional: ask her to open **Supabase organization → Team / Members → Invite 
 - [ ] She opens **SQL Editor → New query** in that YIC project.
 - [ ] You send/paste the entire generated `.setup/yic-first-run.sql` file into the query. Verify its organizer email before running it.
 - [ ] She clicks **Run** once. The file uses a transaction and refuses a database that already has public tables. If it refuses, stop and inspect the selected project; do not reset or delete anything.
-- [ ] The final results show **seven checks, all `true`**: event, five checkpoints, five rubric criteria, organizer roster, private PDF bucket, workspace API and row security.
+- [ ] The final results show **seven checks, all `true`**: event, five checkpoints, five rubric criteria, organizer roster, private PPTX bucket, workspace API and row security.
 - [ ] Open **Table Editor → roster**. Confirm `YOUR_ORGANIZER_EMAIL`, role `organizer`, and `active = true`.
 - [ ] Set the global file limit in Storage settings to 50 MB. Confirm **project-zips** is private. Rehearse a ZIP upload and download with a test team.
-- [ ] Open **Storage → presentations**. Confirm **Private**, PDF-only, 20 MiB limit. The installer already creates the bucket and its policies; do not create a public replacement.
+- [ ] Open **Storage → presentations**. Confirm **Private**, PPTX-only, 20 MiB limit. The installer already creates the bucket and its policies; do not create a public replacement.
 
 This step creates the real schema and initial event. It does **not** import the archive's fake teams, drafts or scores. Your Google Auth user appears only after you sign in.
 
@@ -132,7 +132,7 @@ Do not change the archive's demo flag: its `/preview/...` pages intentionally re
 - [ ] Confirm you return to the website and see the real organizer overview, not a Preview toolbar.
 - [ ] Confirm an unrostered Google account gets no event workspace.
 - [ ] Create the teams. Students sign in through /team and appear under Teams & roster → Pending. Verify their email and choose Assign. Assign students to teams and advisors to checkpoints. These are separate from successful Google authentication.
-- [ ] Keep submissions/judging closed while organizing. In a dedicated test project/event, rehearse team save → PDF upload → submit → advisor checkpoint → judge review → organizer result. Check another browser/account cannot read another team's private material.
+- [ ] Keep submissions/judging closed while organizing. In a dedicated test project/event, rehearse team save → PPTX upload → submit → advisor checkpoint → judge review → organizer result. Check another browser/account cannot read another team's private material.
 - [ ] Before event use, complete advisor assignments, optionally set a Pacific submission deadline and intentionally open submissions/judging. Scoring starts locked by design. See [event operations](platform-operations.md).
 
 **Connected** means real sign-in works. **Ready for participants** means the actual roster, submissions, private files and scoring have passed this hosted rehearsal. Local and sample-data tests do not replace it.

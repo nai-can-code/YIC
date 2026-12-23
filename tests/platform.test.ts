@@ -478,7 +478,7 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
     results = await call("organizer_results", [E]);
     assert.equal(results[0].complete, false);
     assert.equal(results[0].stale_reviews, 2);
-    // Immutable private PDFs: only their team can upload and only submitted PDFs reach judges.
+    // Immutable private PPTX files: only their team can upload and only submitted PPTX files reach judges.
     await login("student");
     await assert.rejects(call("prepare_artifact",[E,T1,"too-big.zip",52428801]),/50 MB/);
     const zip=await call("prepare_artifact",[E,T1,"project.zip",52428800]);
@@ -493,10 +493,12 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
     await login("judge");
     assert.equal(await zipVisible(),0);
     await login("student");
-    const artifact = await call("prepare_artifact", [E, T1, "slides.pdf", 12]);
+    await assert.rejects(call("prepare_artifact", [E,T1,"slides.pdf",12]), /PPTX/);
+    await assert.rejects(call("prepare_artifact", [E,T1,"slides.pptx",20971521]), /20 MB/);
+    const artifact = await call("prepare_artifact", [E, T1, "slides.pptx", 12]);
     await db.query(
       "insert into storage.objects(bucket_id,name,metadata) values('presentations',$1,$2)",
-      [artifact.path, { size: 12, mimetype: "application/pdf" }],
+      [artifact.path, { size: 12, mimetype: "application/vnd.openxmlformats-officedocument.presentationml.presentation" }],
     );
     await call("register_artifact", [artifact.id]);
     await assert
@@ -594,7 +596,7 @@ test("production SQL: access, submissions, rotations, scoring, imports and resul
     await login("student");
     await assert.rejects(call("save_project", [E, T1, 6, content]), /locked/);
     await assert.rejects(
-      call("prepare_artifact", [E, T1, "slides.pdf", 100]),
+      call("prepare_artifact", [E, T1, "slides.pptx", 100]),
       /locked/,
     );
     await login("judge");

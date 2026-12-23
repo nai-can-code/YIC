@@ -61,7 +61,7 @@ export async function uploadPresentation(
   const { error } = await client()
     .storage.from("presentations")
     .upload(artifact.path, file, {
-      contentType: "application/pdf",
+      contentType: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
       upsert: false,
     });
   if (error) throw error;
@@ -79,7 +79,7 @@ export async function presentationDownload(artifactId: string, zip = false) {
   if (error) throw error;
   const signed = await client()
     .storage.from(zip ? "project-zips" : "presentations")
-    .createSignedUrl(data.path, 120, zip ? { download: "project.zip" } : {});
+    .createSignedUrl(data.path, 120, zip ? { download: "project.zip" } : data.path.endsWith(".pptx") ? { download: "presentation.pptx" } : {});
   if (signed.error) throw signed.error;
   return signed.data.signedUrl;
 }

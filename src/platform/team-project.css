@@ -799,3 +799,11 @@
 .zip-picker { position: relative; padding: 10px 14px; border: 1px solid #96a69f; overflow: hidden; }
 .zip-picker:focus-within { outline: 2px solid #16332b; }
 .zip-picker input[type=file] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+
+.portal .presentation-link-editor .sharing-note {
+  margin: 10px 0 0;
+  max-width: 44ch;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #d1ded7;
+}
