@@ -128,7 +128,11 @@ test("judge preview scores all criteria, autosaves and safely leaves a fresh edi
   await expect(page).toHaveURL(/preview\/judge\/projects\/sample-team-1/);
   await expect(page.locator(".criterion")).toHaveCount(1);
   for (let i = 0; i < 5; i++) {
-    await page.getByRole("radio", { name: "3", exact: true }).check();
+    await expect(page.locator(".rating label > span:first-of-type")).toHaveText(["4","3","2","1"]);
+    await expect(page.locator(".rating .score-description")).toHaveCount(4);
+    if (i === 0) await expect(page.locator(".rating .score-description").first()).toContainText("Identifies the affected people");
+    await page.locator(".rating .score-description").nth(1).click();
+    await expect(page.getByRole("radio", { name: "3", exact: true })).toBeChecked();
     await page.getByRole("button", { name: "Next", exact: false }).click();
   }
   await page

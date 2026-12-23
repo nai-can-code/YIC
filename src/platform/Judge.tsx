@@ -1,3 +1,4 @@
+import { judgeLevels } from "./judge-levels";
 import { useEffect, useRef, useState } from "react";
 import {
   Link,
@@ -465,18 +466,13 @@ export function ReviewEditor({
                       <li key={el}>{el}</li>
                     ))}
                   </ul>
-                  {c.levels.map((level, i) => (
-                    <p key={i}>
-                      <strong>{i + 1}:</strong> {level}
-                    </p>
-                  ))}
                   {c.guidance && c.key !== "responsible_ai" && (
                     <p>{c.guidance}</p>
                   )}
                 </details>
                 <fieldset className="rating">
                   <legend className="sr-only">{c.title} score</legend>
-                  {[1, 2, 3, 4].map((n) => (
+                  {[4, 3, 2, 1].map((n) => (
                     <label
                       className={draft.scores[c.key] === n ? "chosen" : ""}
                       key={n}
@@ -484,6 +480,8 @@ export function ReviewEditor({
                       <input
                         required
                         type="radio"
+                        aria-label={String(n)}
+                        aria-describedby={`judge-level-${c.key}-${n}`}
                         name={c.key}
                         checked={draft.scores[c.key] === n}
                         onChange={() =>
@@ -494,14 +492,12 @@ export function ReviewEditor({
                         }
                       />
                       <span>{n}</span>
+                      <span className="score-description" id={`judge-level-${c.key}-${n}`}>
+                        {judgeLevels[c.key]?.[n] ?? c.levels[n - 1]}
+                      </span>
                     </label>
                   ))}
                 </fieldset>
-                {draft.scores[c.key] && (
-                  <p className="field-hint" aria-live="polite">
-                    {c.levels[draft.scores[c.key] - 1]}
-                  </p>
-                )}
                 <EvidenceNote
                   required={
                     draft.scores[c.key] === 1 || draft.scores[c.key] === 4

@@ -1148,9 +1148,9 @@ body {
 }
 .portal .rating {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
-  max-width: 480px;
+  width: 100%;
 }
 .portal .rating label {
   width: auto;
@@ -1163,6 +1163,25 @@ body {
   font:
     550 32px/1 Bricolage,
     sans-serif;
+}
+.portal .criterion .rating label {
+  display: grid;
+  grid-template-columns: 1.2em minmax(0, 1fr);
+  align-items: start;
+  padding: 16px;
+  min-height: 0;
+  font-size: 26px;
+}
+.portal .rating .score-description {
+  font: 400 15px/1.5 "Portal Sans", sans-serif;
+  color: #16332b;
+}
+.portal .rating label:has(input:disabled) { cursor: default; }
+@media (hover: hover) {
+  .portal .rating label:hover:has(input:enabled:not(:checked)) {
+    background: #fcf2df;
+    border-color: #bc872b;
+  }
 }
 .portal .rating .chosen {
   background: #e7a735;
